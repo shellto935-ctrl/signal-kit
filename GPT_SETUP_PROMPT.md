@@ -2,13 +2,13 @@
 
 Fill in the blanks first:
 - MY_GITHUB_USERNAME: ______________________
-- NEW_REPO_NAME (pick anything, e.g. my-liquidity-alert-bot): ______________________
+- NEW_REPO_NAME (pick anything, e.g. my-signal-kit): ______________________
 
 ---
 
 I want to self-host a free Telegram trading-alert bot. Please do this step by step:
 
-1. Create a new repository under my GitHub account (`MY_GITHUB_USERNAME/NEW_REPO_NAME`), and copy all files and folder structure from this existing public repo into it, unchanged: https://github.com/shellto935-ctrl/liquidity-alert-bot
+1. Create a new repository under my GitHub account (`MY_GITHUB_USERNAME/NEW_REPO_NAME`), and copy all files and folder structure from this existing public repo into it, unchanged: https://github.com/shellto935-ctrl/signal-kit
    (If you can fork it directly instead of copying files, that's fine too — either way I want a full independent copy under my own account.)
 
 2. Create a new Railway project (any name) with one empty service.
@@ -22,6 +22,9 @@ I want to self-host a free Telegram trading-alert bot. Please do this step by st
    - GEMINI_API_KEY
    - AI_AGENT_ENABLED=true
    - DRY_RUN=true
+   - TEST_ALERT_SECRET (a long random string you generate for me)
+   - ACCOUNT_BALANCE=10000
+   - RISK_PERCENT=0.5
 
 5. Restart the service so the variables load, and show me the deploy logs so I can confirm it started with `dryRun=true` and no errors.
 

@@ -1,16 +1,6 @@
 import type { Candle, SwingPoint } from './types.js';
+import { averageTrueRange } from './indicators.js';
 
-function averageTrueRange(candles: Candle[], period = 14): number {
-  if (candles.length < 2) return 0;
-  const trueRanges: number[] = [];
-  for (let i = 1; i < candles.length; i++) {
-    const c = candles[i];
-    const prevClose = candles[i - 1].close;
-    trueRanges.push(Math.max(c.high - c.low, Math.abs(c.high - prevClose), Math.abs(c.low - prevClose)));
-  }
-  const window = trueRanges.slice(-period);
-  return window.reduce((sum, tr) => sum + tr, 0) / window.length;
-}
 
 /**
  * Counts how many separate times, before a swing point formed, price

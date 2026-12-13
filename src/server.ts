@@ -1,7 +1,8 @@
 import http from 'node:http';
 import { config, assertLiveConfig } from './config.js';
 import { runBacktest } from './backtest.js';
-import { startPoller } from './poller.js';
+import { startPoller, pollOnce } from './poller.js';
+import { isAuthorized, RateLimiter } from './security.js';
 import { buildSignalChartPng } from './chart.js';
 import { formatSignalMessage } from './format.js';
 import { sendTelegramPhoto } from './telegram.js';
@@ -58,14 +59,36 @@ async function buildPreviewSignal(): Promise<{ entryCandles: Candle[]; signal: L
   return { entryCandles, signal, isReal: false };
 }
 
+const testAlertLimiter = new RateLimiter(5, 60 * 60 * 1000); // 5/hour/IP
+
+function authorized(req: import('node:http').IncomingMessage, url: URL): boolean {
+  const header = req.headers['x-test-secret'];
+  const provided = (Array.isArray(header) ? header[0] : header) ?? url.searchParams.get('secret');
+  return isAuthorized(provided, config.TEST_ALERT_SECRET);
+}
+
 const server = http.createServer((req, res) => {
-  if (req.url === '/health') {
+  const url = new URL(req.url ?? '/', 'http://localhost');
+  if (url.pathname === '/health') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ status: 'ok', dryRun: config.DRY_RUN }));
     return;
   }
 
-  if (req.url === '/test-alert') {
+  if (url.pathname === '/run-poll') {
+    // Secured trigger for external cron (e.g. Cloudflare Workers Cron).
+    if (!authorized(req, url)) { res.writeHead(401); res.end('unauthorized'); return; }
+    if (!testAlertLimiter.allow(req.socket.remoteAddress ?? 'unknown')) { res.writeHead(429); res.end('rate limited'); return; }
+    pollOnce().catch((err) => console.error('[run-poll]', err));
+    res.writeHead(202, { 'Content-Type': 'text/plain' });
+    res.end('poll started');
+    return;
+  }
+
+  if (url.pathname === '/test-alert') {
+    if (!config.TEST_ALERT_SECRET) { res.writeHead(503); res.end('TEST_ALERT_SECRET not set — endpoint disabled'); return; }
+    if (!authorized(req, url)) { res.writeHead(401); res.end('unauthorized'); return; }
+    if (!testAlertLimiter.allow(req.socket.remoteAddress ?? 'unknown')) { res.writeHead(429); res.end('rate limited'); return; }
     (async () => {
       try {
         const { entryCandles, signal, isReal } = await buildPreviewSignal();
@@ -90,7 +113,7 @@ const server = http.createServer((req, res) => {
       } catch (err) {
         console.error('[test-alert] failed:', err);
         res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
-        res.end('Test alert failed — check Railway deploy logs for the error.');
+        res.end('Test alert failed — check deploy logs for the error.');
       }
     })();
     return;

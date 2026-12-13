@@ -11,6 +11,7 @@ const signal: LiquiditySignal = {
   takeProfit: 1.1000,
   sweptSwing: { kind: 'LOW', price: 1.085, candleIndex: 3, openTimeMs: 0, respected: true, touches: 1, engineered: false },
   targetSwing: { kind: 'HIGH', price: 1.1000, candleIndex: 9, openTimeMs: 100, respected: true, touches: 3, engineered: true },
+  sweepCandleIndex: 0,
   reactionCandleIndex: 1,
   createdAtMs: Date.now()
 };
@@ -23,7 +24,7 @@ describe('formatSignalMessage', () => {
     expect(msg).toContain('1.08600');
     expect(msg).toContain('1.08280');
     expect(msg).toContain('1.10000');
-    expect(msg).toContain('অটোমেটিক ট্রেড হয়নি');
+    expect(msg).toContain('লাভের গ্যারান্টি নয়');
     expect(msg).toContain('3 বার respected');
   });
 

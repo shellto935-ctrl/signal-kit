@@ -35,7 +35,9 @@ export function formatSignalMessage(signal: LiquiditySignal): string {
     `🛑 *Stop-loss:* ${fp(signal.stopLoss)}`,
     `🏁 *Projected/Target price:* ${fp(signal.takeProfit)} _(এই লেভেল আগে ${signal.targetSwing.touches} বার respected হয়েছে)_`,
     `⚖️ *Risk:Reward:* 1:${rr}`,
+    ...(signal.suggestedLots ? [`📏 *Lot size (risk অনুযায়ী):* ${signal.suggestedLots.toFixed(2)}`] : []),
+    ...(signal.counterTrend ? [`⚠️ *সাবধান:* এটা বড় trend-এর বিরুদ্ধে (counter-trend) signal`] : []),
     ``,
-    `⚠️ এখনই চার্ট দেখুন! কোনো অটোমেটিক ট্রেড হয়নি — এটা শুধু একটা অ্যালার্ট।`
+    `⚠️ চার্ট দেখে নিজে সিদ্ধান্ত নাও। এটা লাভের গ্যারান্টি নয় — risk নিয়ম মেনে চলো (দিনে সর্বোচ্চ ২টা, পরপর ২টা loss হলে আজ বন্ধ)।`
   ].join('\n');
 }

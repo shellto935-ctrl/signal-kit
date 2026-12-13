@@ -48,4 +48,12 @@ export interface LiquiditySignal {
   sweepCandleIndex: number; // index into the entry-timeframe candle array used for the chart
   reactionCandleIndex: number;
   createdAtMs: number;
+  /** v2: higher-timeframe bias at signal time and whether this fights it */
+  htfBias?: 'UP' | 'DOWN' | 'NEUTRAL';
+  counterTrend?: boolean;
+  /** v2: ATR (15m) and buffer actually used beyond the sweep wick */
+  atr?: number;
+  stopBufferUsed?: number;
+  /** v2: suggested lot size when account/risk settings are configured */
+  suggestedLots?: number;
 }

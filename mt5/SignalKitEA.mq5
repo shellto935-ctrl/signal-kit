@@ -1,0 +1,407 @@
+//+------------------------------------------------------------------+
+//| SignalKitEA.mq5                                                  |
+//| Liquidity-sweep reversal EA with discipline rules.                |
+//| DEMO FIRST. AutoTradeEnabled=false by default (log-only mode).   |
+//| No profit guarantee. Only use on your OWN account where the      |
+//| firm/broker rules allow EAs. Copying other people's signals or   |
+//| running identical settings as many other traders can breach      |
+//| prop-firm rules — check your firm's written rules first.         |
+//+------------------------------------------------------------------+
+#property copyright "SignalKit (free, open-source)"
+#property version   "2.00"
+#property strict
+
+#include <Trade/Trade.mqh>
+CTrade trade;
+
+//--- Safety switches (demo-safe defaults)
+input bool   AutoTradeEnabled      = false;  // false = log only, NO orders
+input bool   RequireDemoAccount    = true;   // refuse to trade on real account
+input long   MagicNumber           = 20261213;
+
+//--- Risk / discipline
+input double RiskPercent           = 0.5;    // % of balance risked per trade
+input int    MaxTradesPerDay       = 2;
+input int    MaxConsecutiveLosses  = 2;
+input double DailyLossStopPercent  = 1.0;    // stop for the day at -1% equity
+input double MinRiskReward         = 1.5;
+
+//--- Strategy
+input int    SwingLookback         = 3;      // H4 fractal lookback
+input double StopBufferAtrMultiple = 0.15;   // buffer beyond sweep wick
+input bool   RejectCounterTrend    = true;   // HTF (H4 EMA20) bias filter
+
+//--- Session (BROKER SERVER time hours — check your broker's clock!)
+input bool   UseSessionFilter      = true;
+input int    LondonStartHour       = 10;     // typical GMT+3 server = 07:00 UTC
+input int    LondonEndHour         = 14;
+input int    NewYorkStartHour      = 15;     // ~12:30 UTC on GMT+3 server (approx)
+input int    NewYorkEndHour        = 20;
+
+//--- News blackout (manual; set before Fed/CPI/NFP, server time)
+input datetime NewsBlackoutStart   = 0;      // e.g. D'2026.12.16 21:30'
+input datetime NewsBlackoutEnd     = 0;
+
+int atrHandleM15;
+int emaHandleH4;
+datetime lastBarTime = 0;
+
+//+------------------------------------------------------------------+
+int OnInit()
+{
+   trade.SetExpertMagicNumber(MagicNumber);
+   atrHandleM15 = iATR(_Symbol, PERIOD_M15, 14);
+   emaHandleH4  = iMA(_Symbol, PERIOD_H4, 20, 0, MODE_EMA, PRICE_CLOSE);
+   if(atrHandleM15 == INVALID_HANDLE || emaHandleH4 == INVALID_HANDLE)
+   {
+      Print("SignalKit: indicator handle failed");
+      return INIT_FAILED;
+   }
+   if(!AutoTradeEnabled)
+      Print("SignalKit: LOG-ONLY mode (AutoTradeEnabled=false). No orders will be placed.");
+   if(RequireDemoAccount && AccountInfoInteger(ACCOUNT_TRADE_MODE) != ACCOUNT_TRADE_MODE_DEMO)
+      Print("SignalKit: RequireDemoAccount=true and this is NOT a demo account. Trading blocked.");
+   return INIT_SUCCEEDED;
+}
+
+void OnDeinit(const int reason)
+{
+   if(atrHandleM15 != INVALID_HANDLE) IndicatorRelease(atrHandleM15);
+   if(emaHandleH4  != INVALID_HANDLE) IndicatorRelease(emaHandleH4);
+}
+
+//+------------------------------------------------------------------+
+//| Helpers                                                          |
+//+------------------------------------------------------------------+
+bool IsGold() { return StringFind(_Symbol, "XAU") >= 0; }
+
+double MinStopDistance()
+{
+   if(IsGold()) return 1.50;
+   if(StringFind(_Symbol, "JPY") >= 0) return 0.08;
+   return 0.0008;
+}
+
+bool InSession()
+{
+   if(!UseSessionFilter) return true;
+   MqlDateTime dt;
+   TimeToStruct(TimeCurrent(), dt);
+   if(dt.day_of_week == 0 || dt.day_of_week == 6) return false;
+   int h = dt.hour;
+   return (h >= LondonStartHour && h < LondonEndHour) ||
+          (h >= NewYorkStartHour && h < NewYorkEndHour);
+}
+
+bool InNewsBlackout()
+{
+   if(NewsBlackoutStart == 0 || NewsBlackoutEnd == 0) return false;
+   datetime now = TimeCurrent();
+   return now >= NewsBlackoutStart && now <= NewsBlackoutEnd;
+}
+
+int OpenPositionsMine()
+{
+   int count = 0;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+   {
+      ulong ticket = PositionGetTicket(i);
+      if(ticket == 0) continue;
+      if(PositionGetInteger(POSITION_MAGIC) == MagicNumber) // one position at a time, account-wide
+         count++;
+   }
+   return count;
+}
+
+datetime DayStart()
+{
+   MqlDateTime dt;
+   TimeToStruct(TimeCurrent(), dt);
+   dt.hour = 0; dt.min = 0; dt.sec = 0;
+   return StructToTime(dt);
+}
+
+// Trades opened today + consecutive losses today, from deal history.
+void TodayStats(int &openedToday, int &consecutiveLosses, double &profitToday)
+{
+   openedToday = 0;
+   consecutiveLosses = 0;
+   profitToday = 0;
+   if(!HistorySelect(DayStart(), TimeCurrent())) return;
+   int total = HistoryDealsTotal();
+   // deals are chronological; walk and track the loss streak at the end
+   for(int i = 0; i < total; i++)
+   {
+      ulong ticket = HistoryDealGetTicket(i);
+      if(ticket == 0) continue;
+      if(HistoryDealGetInteger(ticket, DEAL_MAGIC) != MagicNumber) continue;
+      // account-wide discipline: counts across all symbols/charts with this magic
+      long entry = HistoryDealGetInteger(ticket, DEAL_ENTRY);
+      if(entry == DEAL_ENTRY_IN) openedToday++;
+      if(entry == DEAL_ENTRY_OUT || entry == DEAL_ENTRY_INOUT)
+      {
+         double p = HistoryDealGetDouble(ticket, DEAL_PROFIT)
+                  + HistoryDealGetDouble(ticket, DEAL_SWAP)
+                  + HistoryDealGetDouble(ticket, DEAL_COMMISSION);
+         profitToday += p;
+         if(p < 0) consecutiveLosses++;
+         else if(p > 0) consecutiveLosses = 0;
+      }
+   }
+}
+
+double DayStartBalance()
+{
+   // Persist the balance at first sight each day (per account+magic).
+   string key = StringFormat("SignalKit_%I64d_%I64d_%s",
+                             AccountInfoInteger(ACCOUNT_LOGIN), MagicNumber,
+                             TimeToString(DayStart(), TIME_DATE));
+   if(GlobalVariableCheck(key)) return GlobalVariableGet(key);
+   double bal = AccountInfoDouble(ACCOUNT_BALANCE);
+   GlobalVariableSet(key, bal);
+   return bal;
+}
+
+double CalcLots(double entry, double sl)
+{
+   double dist = MathAbs(entry - sl);
+   if(dist <= 0) return 0;
+   double tickValue = SymbolInfoDouble(_Symbol, SYMBOL_TRADE_TICK_VALUE);
+   double tickSize  = SymbolInfoDouble(_Symbol, SYMBOL_TRADE_TICK_SIZE);
+   if(tickValue <= 0 || tickSize <= 0) return 0;
+   double lossPerLot = (dist / tickSize) * tickValue;
+   double riskAmount = AccountInfoDouble(ACCOUNT_BALANCE) * RiskPercent / 100.0;
+   double lots = riskAmount / lossPerLot;
+   double step = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_STEP);
+   double minLot = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MIN);
+   double maxLot = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MAX);
+   if(step > 0) lots = MathFloor(lots / step + 1e-9) * step;
+   lots = MathMax(minLot, MathMin(maxLot, lots));
+   return NormalizeDouble(lots, 2);
+}
+
+// HTF bias: +1 up, -1 down, 0 neutral (H4 close vs EMA20 + EMA slope)
+int HtfBias()
+{
+   double ema[];
+   if(CopyBuffer(emaHandleH4, 0, 1, 6, ema) < 6) return 0;
+   // ema[0] = 5 bars ago ... ema[5] = last closed H4 bar (shift 1 start)
+   double lastClose = iClose(_Symbol, PERIOD_H4, 1);
+   if(lastClose > ema[5] && ema[5] > ema[0]) return 1;
+   if(lastClose < ema[5] && ema[5] < ema[0]) return -1;
+   return 0;
+}
+
+struct Swing { double price; bool isHigh; bool engineered; };
+
+// Detect H4 fractal swings on closed bars. rates[] oldest-first, last = forming.
+int DetectSwings(const MqlRates &rates[], int closedCount, Swing &out[])
+{
+   int n = 0;
+   ArrayResize(out, 0);
+   // ATR tolerance for "touched before" counting
+   double atrBuf[];
+   double atrH4 = 0;
+   int h = iATR(_Symbol, PERIOD_H4, 14);
+   if(h != INVALID_HANDLE && CopyBuffer(h, 0, 1, 1, atrBuf) > 0) atrH4 = atrBuf[0];
+   if(h != INVALID_HANDLE) IndicatorRelease(h);
+   double tol = atrH4 * 0.3;
+
+   for(int i = SwingLookback; i < closedCount - SwingLookback; i++)
+   {
+      bool isHigh = true, isLow = true;
+      for(int k = i - SwingLookback; k <= i + SwingLookback; k++)
+      {
+         if(k == i) continue;
+         if(rates[k].high > rates[i].high) isHigh = false;
+         if(rates[k].low  < rates[i].low)  isLow  = false;
+      }
+      if(!isHigh && !isLow) continue;
+      Swing s;
+      s.isHigh = isHigh;
+      s.price = isHigh ? rates[i].high : rates[i].low;
+      int touches = 1;
+      bool inCluster = false;
+      for(int j = 0; j < i; j++)
+      {
+         double level = isHigh ? rates[j].high : rates[j].low;
+         bool near = MathAbs(level - s.price) <= tol;
+         bool closedThrough = isHigh ? (rates[j].close > s.price) : (rates[j].close < s.price);
+         if(near && !closedThrough)
+         {
+            if(!inCluster) { touches++; inCluster = true; }
+         }
+         else inCluster = false;
+      }
+      s.engineered = touches >= 2;
+      ArrayResize(out, n + 1);
+      out[n++] = s;
+   }
+   return n;
+}
+
+bool BullishPin(const MqlRates &c)
+{
+   double body = MathAbs(c.close - c.open);
+   double lower = MathMin(c.open, c.close) - c.low;
+   double range = c.high - c.low;
+   return range > 0 && lower >= body * 2 && lower / range > 0.6;
+}
+bool BearishPin(const MqlRates &c)
+{
+   double body = MathAbs(c.close - c.open);
+   double upper = c.high - MathMax(c.open, c.close);
+   double range = c.high - c.low;
+   return range > 0 && upper >= body * 2 && upper / range > 0.6;
+}
+bool BullishEngulf(const MqlRates &p, const MqlRates &c)
+{
+   return c.close > c.open && p.close < p.open && c.close >= p.open && c.open <= p.close;
+}
+bool BearishEngulf(const MqlRates &p, const MqlRates &c)
+{
+   return c.close < c.open && p.close > p.open && c.close <= p.open && c.open >= p.close;
+}
+
+//+------------------------------------------------------------------+
+//| Main check, once per new M15 bar                                 |
+//+------------------------------------------------------------------+
+void OnTick()
+{
+   datetime barTime = iTime(_Symbol, PERIOD_M15, 0);
+   if(barTime == lastBarTime) return;
+   lastBarTime = barTime;
+
+   if(OpenPositionsMine() > 0) return;            // one position at a time
+   if(!InSession()) return;
+   if(InNewsBlackout()) { Print("SignalKit: news blackout, no trade"); return; }
+
+   int openedToday, consecLosses;
+   double profitToday;
+   TodayStats(openedToday, consecLosses, profitToday);
+   if(openedToday >= MaxTradesPerDay) return;
+   if(consecLosses >= MaxConsecutiveLosses) return;
+   double dayBal = DayStartBalance();
+   if(dayBal > 0 && AccountInfoDouble(ACCOUNT_EQUITY) < dayBal * (1.0 - DailyLossStopPercent / 100.0))
+   {
+      Print("SignalKit: daily loss stop hit, no more trades today");
+      return;
+   }
+
+   MqlRates h4[], m15[];
+   int h4Count = CopyRates(_Symbol, PERIOD_H4, 0, 160, h4);   // oldest first
+   int m15Count = CopyRates(_Symbol, PERIOD_M15, 0, 160, m15);
+   if(h4Count < 40 || m15Count < 40) return;
+   int h4Closed = h4Count - 1;   // exclude forming candle
+   int m15Closed = m15Count - 1;
+
+   Swing swings[];
+   int swingCount = DetectSwings(h4, h4Closed, swings);
+   if(swingCount == 0) return;
+
+   double atrBuf[];
+   if(CopyBuffer(atrHandleM15, 0, 1, 1, atrBuf) < 1) return;
+   double atr = atrBuf[0];
+   double buffer = MathMax(atr * StopBufferAtrMultiple, MinStopDistance() * 0.25);
+   int bias = HtfBias();
+
+   // Most recent swings first; sweep must be in the last 8 closed M15 bars,
+   // reaction within 3 bars after sweep and within last 2 closed bars.
+   for(int si = swingCount - 1; si >= 0; si--)
+   {
+      Swing sw = swings[si];
+      int direction = sw.isHigh ? -1 : 1; // sweep high -> sell, sweep low -> buy
+      if(RejectCounterTrend && bias != 0 && direction != bias) continue;
+
+      int sweepIdx = -1;
+      double sweepExtreme = 0;
+      for(int i = MathMax(0, m15Closed - 8); i < m15Closed; i++)
+      {
+         if(sw.isHigh)
+         {
+            if(m15[i].close > sw.price) { sweepIdx = -2; break; } // clean breakout, invalid
+            if(m15[i].high > sw.price && m15[i].close < sw.price)
+            { sweepIdx = i; sweepExtreme = m15[i].high; break; }
+         }
+         else
+         {
+            if(m15[i].close < sw.price) { sweepIdx = -2; break; }
+            if(m15[i].low < sw.price && m15[i].close > sw.price)
+            { sweepIdx = i; sweepExtreme = m15[i].low; break; }
+         }
+      }
+      if(sweepIdx < 0) continue;
+
+      int reactionIdx = -1;
+      for(int i = sweepIdx; i < MathMin(m15Closed, sweepIdx + 4); i++)
+      {
+         bool ok = (direction > 0)
+            ? (BullishPin(m15[i]) || (i > 0 && BullishEngulf(m15[i-1], m15[i])))
+            : (BearishPin(m15[i]) || (i > 0 && BearishEngulf(m15[i-1], m15[i])));
+         if(ok) { reactionIdx = i; break; }
+      }
+      if(reactionIdx < 0) continue;
+      if(m15Closed - 1 - reactionIdx > 2) continue; // freshness
+
+      double entry = m15[reactionIdx].close;
+      double sl = (direction > 0) ? sweepExtreme - buffer : sweepExtreme + buffer;
+      if(MathAbs(entry - sl) < MinStopDistance())
+         sl = (direction > 0) ? entry - MinStopDistance() : entry + MinStopDistance();
+      double risk = MathAbs(entry - sl);
+      if(risk <= 0) continue;
+
+      // Price must not have run away (>0.3R from entry)
+      double lastClose = m15[m15Closed - 1].close;
+      if(MathAbs(lastClose - entry) > 0.3 * risk) continue;
+
+      // Target: nearest opposite engineered swing clearing MinRiskReward
+      double tp = 0;
+      double bestDist = DBL_MAX;
+      for(int t = 0; t < swingCount; t++)
+      {
+         if(!swings[t].engineered) continue;
+         if(direction > 0 && swings[t].isHigh && swings[t].price > entry)
+         {
+            double d = swings[t].price - entry;
+            if(d / risk >= MinRiskReward && d < bestDist) { bestDist = d; tp = swings[t].price; }
+         }
+         if(direction < 0 && !swings[t].isHigh && swings[t].price < entry)
+         {
+            double d = entry - swings[t].price;
+            if(d / risk >= MinRiskReward && d < bestDist) { bestDist = d; tp = swings[t].price; }
+         }
+      }
+      if(tp == 0) continue;
+
+      double lots = CalcLots(entry, sl);
+      string dirText = direction > 0 ? "BUY" : "SELL";
+      PrintFormat("SignalKit SIGNAL %s %s entry=%.5f sl=%.5f tp=%.5f lots=%.2f bias=%d",
+                  _Symbol, dirText, entry, sl, tp, lots, bias);
+
+      if(!AutoTradeEnabled)
+      {
+         Print("SignalKit: log-only mode, order NOT placed.");
+         return;
+      }
+      if(RequireDemoAccount && AccountInfoInteger(ACCOUNT_TRADE_MODE) != ACCOUNT_TRADE_MODE_DEMO)
+      {
+         Print("SignalKit: blocked — RequireDemoAccount=true, not a demo account.");
+         return;
+      }
+      if(lots <= 0) return;
+
+      int digits = (int)SymbolInfoInteger(_Symbol, SYMBOL_DIGITS);
+      sl = NormalizeDouble(sl, digits);
+      tp = NormalizeDouble(tp, digits);
+      bool ok;
+      if(direction > 0)
+         ok = trade.Buy(lots, _Symbol, 0, sl, tp, "SignalKit sweep");
+      else
+         ok = trade.Sell(lots, _Symbol, 0, sl, tp, "SignalKit sweep");
+      if(!ok)
+         PrintFormat("SignalKit: order failed retcode=%d %s",
+                     trade.ResultRetcode(), trade.ResultRetcodeDescription());
+      return; // one signal check per bar is enough
+   }
+}
+//+------------------------------------------------------------------+
