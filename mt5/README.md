@@ -42,11 +42,13 @@ measure before risking any money.
 |---|---|---|
 | `AutoTradeEnabled` | true হলে সত্যি order দেবে / actually place orders | `false` |
 | `RequireDemoAccount` | real account-এ trade আটকাবে / block real accounts | `true` |
-| `RiskPercent` | প্রতি trade-এ balance-এর কত % risk | `0.5` |
+| `RiskPercent` | প্রতি trade-এ balance-এর কত % risk | `0.25` |
+| `MaxRiskAmount` | প্রতি trade-এ ডলারের hard cap; minimum lot-এ cap ছাড়ালে trade বাদ | `25` |
+| `MaxDailyLossAmount` | দিনের loss-এর ডলারের hard cap | `50` |
 | `MaxTradesPerDay` | দিনে সর্বোচ্চ trade (সব chart মিলিয়ে) | `2` |
 | `MaxConsecutiveLosses` | পরপর এত loss হলে আজ বন্ধ | `2` |
 | `DailyLossStopPercent` | দিনে equity এত % কমলে বন্ধ | `1.0` |
-| `MinRiskReward` | কমপক্ষে 1:1.5 না হলে trade নয় | `1.5` |
+| `MinRiskReward` | কমপক্ষে 1:2 না হলে trade নয় | `2.0` |
 | `RejectCounterTrend` | বড় trend-এর বিরুদ্ধে trade নয় | `true` |
 | `LondonStartHour` ইত্যাদি | Session-এর সময়, **broker server time** অনুযায়ী | নিচে দেখো |
 | `NewsBlackoutStart/End` | Fed/CPI/NFP-এর সময় বসিয়ে দাও, ওই সময় trade নয় | বন্ধ (0) |

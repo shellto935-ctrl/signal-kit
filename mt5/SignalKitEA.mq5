@@ -20,11 +20,13 @@ input bool   RequireDemoAccount    = true;   // refuse to trade on real account
 input long   MagicNumber           = 20261213;
 
 //--- Risk / discipline
-input double RiskPercent           = 0.5;    // % of balance risked per trade
+input double RiskPercent           = 0.25;   // % of balance risked per trade ($25 on $10k demo)
+input double MaxRiskAmount         = 25.0;   // hard cap per trade, account currency
 input int    MaxTradesPerDay       = 2;
 input int    MaxConsecutiveLosses  = 2;
 input double DailyLossStopPercent  = 1.0;    // stop for the day at -1% equity
-input double MinRiskReward         = 1.5;
+input double MaxDailyLossAmount    = 50.0;   // hard daily-loss cap, account currency
+input double MinRiskReward         = 2.0;    // minimum 1:2 risk-to-reward (money-management rule)
 
 //--- Strategy
 input int    SwingLookback         = 3;      // H4 fractal lookback
@@ -162,6 +164,21 @@ double DayStartBalance()
    return bal;
 }
 
+// Cross-chart lock: the same EA on EURUSD/GBPUSD/XAUUSD charts must not
+// place simultaneous orders. One chart claims the lock for 120 seconds
+// before ordering; the others stand down. Global variables are shared
+// across all charts in the terminal.
+bool AcquireOrderLock()
+{
+   string key = StringFormat("SignalKit_lock_%I64d_%I64d",
+                             AccountInfoInteger(ACCOUNT_LOGIN), MagicNumber);
+   double now = (double)TimeCurrent();
+   if(GlobalVariableCheck(key) && now - GlobalVariableGet(key) < 120)
+      return false;
+   GlobalVariableSet(key, now);
+   return true;
+}
+
 double CalcLots(double entry, double sl)
 {
    double dist = MathAbs(entry - sl);
@@ -170,13 +187,18 @@ double CalcLots(double entry, double sl)
    double tickSize  = SymbolInfoDouble(_Symbol, SYMBOL_TRADE_TICK_SIZE);
    if(tickValue <= 0 || tickSize <= 0) return 0;
    double lossPerLot = (dist / tickSize) * tickValue;
-   double riskAmount = AccountInfoDouble(ACCOUNT_BALANCE) * RiskPercent / 100.0;
+   if(lossPerLot <= 0) return 0;
+   double riskAmount = MathMin(AccountInfoDouble(ACCOUNT_BALANCE) * RiskPercent / 100.0,
+                               MaxRiskAmount);
    double lots = riskAmount / lossPerLot;
    double step = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_STEP);
    double minLot = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MIN);
    double maxLot = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MAX);
    if(step > 0) lots = MathFloor(lots / step + 1e-9) * step;
-   lots = MathMax(minLot, MathMin(maxLot, lots));
+   // Never round UP to the broker minimum: if the minimum lot would risk
+   // more than the cap, skip the trade instead of exceeding the risk rule.
+   if(lots < minLot) return 0;
+   lots = MathMin(maxLot, lots);
    return NormalizeDouble(lots, 2);
 }
 
@@ -282,7 +304,9 @@ void OnTick()
    if(openedToday >= MaxTradesPerDay) return;
    if(consecLosses >= MaxConsecutiveLosses) return;
    double dayBal = DayStartBalance();
-   if(dayBal > 0 && AccountInfoDouble(ACCOUNT_EQUITY) < dayBal * (1.0 - DailyLossStopPercent / 100.0))
+   double dailyLossLimit = MathMin(dayBal * DailyLossStopPercent / 100.0,
+                                   MaxDailyLossAmount);
+   if(dayBal > 0 && AccountInfoDouble(ACCOUNT_EQUITY) < dayBal - dailyLossLimit)
    {
       Print("SignalKit: daily loss stop hit, no more trades today");
       return;
@@ -378,6 +402,11 @@ void OnTick()
       PrintFormat("SignalKit SIGNAL %s %s entry=%.5f sl=%.5f tp=%.5f lots=%.2f bias=%d",
                   _Symbol, dirText, entry, sl, tp, lots, bias);
 
+      if(lots <= 0)
+      {
+         Print("SignalKit: skipped — minimum lot would exceed the risk cap.");
+         return;
+      }
       if(!AutoTradeEnabled)
       {
          Print("SignalKit: log-only mode, order NOT placed.");
@@ -388,7 +417,14 @@ void OnTick()
          Print("SignalKit: blocked — RequireDemoAccount=true, not a demo account.");
          return;
       }
-      if(lots <= 0) return;
+      // One order across all charts: claim the lock, then re-check state
+      // in case another chart ordered while this one was calculating.
+      if(!AcquireOrderLock())
+      {
+         Print("SignalKit: another chart holds the order lock, standing down.");
+         return;
+      }
+      if(OpenPositionsMine() > 0) return;
 
       int digits = (int)SymbolInfoInteger(_Symbol, SYMBOL_DIGITS);
       sl = NormalizeDouble(sl, digits);
