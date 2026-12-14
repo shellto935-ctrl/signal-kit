@@ -35,13 +35,14 @@ input bool   RejectCounterTrend    = true;   // HTF (H4 EMA20) bias filter
 
 //--- Session (BROKER SERVER time hours — check your broker's clock!)
 input bool   UseSessionFilter      = true;
-input int    LondonStartHour       = 10;     // typical GMT+3 server = 07:00 UTC
-input int    LondonEndHour         = 14;
-input int    NewYorkStartHour      = 15;     // ~12:30 UTC on GMT+3 server (approx)
+input int    LondonStartHour       = 8;      // MetaQuotes-Demo server is GMT+0: 08:00 UTC
+input int    LondonEndHour         = 12;
+input int    NewYorkStartHour      = 13;     // 13:00 UTC on GMT+0 server
 input int    NewYorkEndHour        = 20;
 
-//--- News blackout (manual; set before Fed/CPI/NFP, server time)
-input datetime NewsBlackoutStart   = 0;      // e.g. D'2026.12.16 21:30'
+//--- News blackout: automatic high-impact calendar filter + manual window
+input bool     UseNewsFilter       = true;   // pause 30 min around high-impact USD/EUR/GBP news
+input datetime NewsBlackoutStart   = 0;      // manual extra window, server time
 input datetime NewsBlackoutEnd     = 0;
 
 int atrHandleM15;
@@ -97,9 +98,30 @@ bool InSession()
 
 bool InNewsBlackout()
 {
-   if(NewsBlackoutStart == 0 || NewsBlackoutEnd == 0) return false;
    datetime now = TimeCurrent();
-   return now >= NewsBlackoutStart && now <= NewsBlackoutEnd;
+   if(NewsBlackoutStart != 0 && NewsBlackoutEnd != 0 &&
+      now >= NewsBlackoutStart && now <= NewsBlackoutEnd)
+      return true;
+   if(!UseNewsFilter) return false;
+   // Automatic: high-importance USD/EUR/GBP events within +/-30 minutes.
+   MqlCalendarValue values[];
+   if(CalendarValueHistory(values, now - 1800, now + 1800) <= 0)
+      return false;   // calendar unavailable: do not block trading
+   for(int i = 0; i < ArraySize(values); i++)
+   {
+      MqlCalendarEvent event;
+      if(!CalendarEventById(values[i].event_id, event)) continue;
+      if(event.importance != CALENDAR_IMPORTANCE_HIGH) continue;
+      MqlCalendarCountry country;
+      if(!CalendarCountryById(event.country_id, country)) continue;
+      if(country.currency == "USD" || country.currency == "EUR" ||
+         country.currency == "GBP")
+      {
+         Print("SignalKit: high-impact ", country.currency, " news near, no trade");
+         return true;
+      }
+   }
+   return false;
 }
 
 int OpenPositionsMine()
