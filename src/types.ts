@@ -4,6 +4,8 @@ export interface Candle {
   high: number;
   low: number;
   close: number;
+  /** tick/real volume when the feed provides it (MT5, gold futures); absent/0 on Yahoo FX */
+  volume?: number;
 }
 
 export type Direction = 'UP' | 'DOWN';
@@ -56,4 +58,8 @@ export interface LiquiditySignal {
   stopBufferUsed?: number;
   /** v2: suggested lot size when account/risk settings are configured */
   suggestedLots?: number;
+  /** v3: previous-day POC and which zone confluences the sweep had */
+  poc?: number;
+  zoneConfluence?: string[];
+  mssConfirmed?: boolean;
 }

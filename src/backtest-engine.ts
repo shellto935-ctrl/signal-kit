@@ -72,7 +72,7 @@ export function runWalkForwardBacktest(input: BacktestInput): { trades: Backtest
 
     const closedStructure = structureCandles.filter((c) => c.openTimeMs + H4_MS <= nowMs);
     if (closedStructure.length < 10) continue;
-    const entrySlice = entryCandles.slice(Math.max(0, i - 119), i + 1);
+    const entrySlice = entryCandles.slice(Math.max(0, i - 319), i + 1); // ~3.3 days: prev-day POC/day zones
 
     const signal = runLiquidityStrategy({
       symbol,

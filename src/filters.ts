@@ -84,13 +84,34 @@ export function inBlackout(nowMs: number, windows: BlackoutWindow[]): boolean {
 }
 
 /**
- * Optional calendar fetch stub. Deliberately NOT wired to any paid API.
- * If you later add a free economic-calendar source, implement it here and
- * return BlackoutWindow[] around high-impact events (±30 min). Until then
- * this returns [] and the manual NEWS_BLACKOUT_WINDOWS list is the source.
+ * Free economic calendar (ForexFactory weekly JSON via faireconomy.media,
+ * no API key). Returns ±30-minute blackout windows around High-impact
+ * USD/EUR/GBP events. Throws on fetch failure so callers can fail closed
+ * (paper detector) instead of silently trading into news — the 2026-12-15
+ * PPI paper signal arrived 1 minute after the release.
  */
-export async function fetchNewsBlackouts(): Promise<BlackoutWindow[]> {
-  return [];
+export const NEWS_CALENDAR_URL = 'https://nfs.faireconomy.media/ff_calendar_thisweek.json';
+
+export async function fetchNewsBlackouts(
+  fetchFn: typeof fetch = fetch,
+  currencies: string[] = ['USD', 'EUR', 'GBP'],
+  padMinutes = 30
+): Promise<BlackoutWindow[]> {
+  const res = await fetchFn(NEWS_CALENDAR_URL, {
+    headers: { 'User-Agent': 'Mozilla/5.0' },
+    signal: AbortSignal.timeout(10000)
+  });
+  if (!res.ok) throw new Error(`news calendar HTTP ${res.status}`);
+  const events = (await res.json()) as Array<{ title?: string; country?: string; date?: string; impact?: string }>;
+  const pad = padMinutes * 60 * 1000;
+  const out: BlackoutWindow[] = [];
+  for (const e of events) {
+    if (e.impact !== 'High' || !e.country || !currencies.includes(e.country) || !e.date) continue;
+    const t = Date.parse(e.date);
+    if (!Number.isFinite(t)) continue;
+    out.push({ startMs: t - pad, endMs: t + pad, label: `${e.country} ${e.title ?? 'high-impact news'}` });
+  }
+  return out;
 }
 
 /* ---------------- HTF bias ---------------- */

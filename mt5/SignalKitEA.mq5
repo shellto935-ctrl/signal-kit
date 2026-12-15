@@ -8,7 +8,7 @@
 //| prop-firm rules — check your firm's written rules first.         |
 //+------------------------------------------------------------------+
 #property copyright "SignalKit (free, open-source)"
-#property version   "2.00"
+#property version   "3.00"
 #property strict
 
 #include <Trade/Trade.mqh>
@@ -27,11 +27,15 @@ input int    MaxConsecutiveLosses  = 2;
 input double DailyLossStopPercent  = 1.0;    // stop for the day at -1% equity
 input double MaxDailyLossAmount    = 50.0;   // hard daily-loss cap, account currency
 input double MinRiskReward         = 2.0;    // minimum 1:2 risk-to-reward (money-management rule)
+input double MaxRiskReward         = 3.0;    // v3: cap TP at 1:3 (distant targets rarely fill)
 
 //--- Strategy
 input int    SwingLookback         = 3;      // H4 fractal lookback
 input double StopBufferAtrMultiple = 0.15;   // buffer beyond sweep wick
 input bool   RejectCounterTrend    = true;   // HTF (H4 EMA20) bias filter
+input bool   RequireMss            = true;   // v3: MSS/CHOCH close through minor swing required
+input bool   RequireZoneConfluence = true;   // v3: sweep near POC/LVN/day or prev-day high-low
+input bool   UsePocFlipBias        = true;   // v3: prev-day POC flip role bias
 
 //--- Session (BROKER SERVER time hours — check your broker's clock!)
 input bool   UseSessionFilter      = true;
@@ -307,6 +311,74 @@ bool BearishEngulf(const MqlRates &p, const MqlRates &c)
    return c.close < c.open && p.close > p.open && c.close <= p.open && c.open >= p.close;
 }
 
+
+//--- v3: volume profile POC from tick volume (MqlRates.tick_volume)
+double ComputePoc(const MqlRates &rates[], int fromIdx, int toIdx, double &lvnOut[])
+{
+   ArrayResize(lvnOut, 0);
+   if(toIdx - fromIdx < 8) return 0;
+   double lo = DBL_MAX, hi = -DBL_MAX;
+   for(int i = fromIdx; i < toIdx; i++)
+   { lo = MathMin(lo, rates[i].low); hi = MathMax(hi, rates[i].high); }
+   if(hi <= lo) return 0;
+   const int bins = 24;
+   double width = (hi - lo) / bins;
+   double profile[];
+   ArrayResize(profile, bins);
+   ArrayInitialize(profile, 0);
+   for(int i = fromIdx; i < toIdx; i++)
+   {
+      double weight = (double)rates[i].tick_volume;
+      if(weight <= 0) weight = 1; // TPO fallback
+      int from = (int)MathMax(0, MathFloor((rates[i].low - lo) / width));
+      int to = (int)MathMin(bins - 1, MathFloor((rates[i].high - lo) / width));
+      double share = weight / (to - from + 1);
+      for(int b = from; b <= to; b++) profile[b] += share;
+   }
+   int pocBin = 0;
+   for(int b = 1; b < bins; b++) if(profile[b] > profile[pocBin]) pocBin = b;
+   for(int b = 1; b < bins - 1; b++)
+      if(profile[b] < profile[pocBin] * 0.35 && profile[b] <= profile[b-1] && profile[b] <= profile[b+1])
+      {
+         int n = ArraySize(lvnOut);
+         ArrayResize(lvnOut, n + 1);
+         lvnOut[n] = lo + (b + 0.5) * width;
+      }
+   return lo + (pocBin + 0.5) * width;
+}
+
+// Day boundaries in server time; rates oldest-first, closedCount excludes forming bar.
+void DayRanges(const MqlRates &rates[], int closedCount,
+               int &prevFrom, int &prevTo, int &todayFrom,
+               double &prevHigh, double &prevLow, double &todayHigh, double &todayLow)
+{
+   prevFrom = -1; prevTo = -1; todayFrom = -1;
+   prevHigh = 0; prevLow = 0; todayHigh = 0; todayLow = 0;
+   datetime todayStart = DayStart();
+   datetime prevStart = todayStart - 86400;
+   for(int i = 0; i < closedCount; i++)
+   {
+      if(rates[i].time >= prevStart && rates[i].time < todayStart)
+      {
+         if(prevFrom < 0) { prevFrom = i; prevHigh = rates[i].high; prevLow = rates[i].low; }
+         prevTo = i + 1;
+         prevHigh = MathMax(prevHigh, rates[i].high);
+         prevLow = MathMin(prevLow, rates[i].low);
+      }
+      if(rates[i].time >= todayStart)
+      {
+         if(todayFrom < 0) { todayFrom = i; todayHigh = rates[i].high; todayLow = rates[i].low; }
+         todayHigh = MathMax(todayHigh, rates[i].high);
+         todayLow = MathMin(todayLow, rates[i].low);
+      }
+   }
+}
+
+bool NearLevel(double level, double price, double tol)
+{
+   return price > 0 && MathAbs(level - price) <= tol;
+}
+
 //+------------------------------------------------------------------+
 //| Main check, once per new M15 bar                                 |
 //+------------------------------------------------------------------+
@@ -336,7 +408,7 @@ void OnTick()
 
    MqlRates h4[], m15[];
    int h4Count = CopyRates(_Symbol, PERIOD_H4, 0, 160, h4);   // oldest first
-   int m15Count = CopyRates(_Symbol, PERIOD_M15, 0, 160, m15);
+   int m15Count = CopyRates(_Symbol, PERIOD_M15, 0, 400, m15); // ~4 days for prev-day POC/zones
    if(h4Count < 40 || m15Count < 40) return;
    int h4Closed = h4Count - 1;   // exclude forming candle
    int m15Closed = m15Count - 1;
@@ -351,6 +423,24 @@ void OnTick()
    double buffer = MathMax(atr * StopBufferAtrMultiple, MinStopDistance() * 0.25);
    int bias = HtfBias();
 
+   // v3 zones: prev-day/session POC (tick volume), LVN, day/prev-day high-low
+   int prevFrom, prevTo, todayFrom;
+   double prevDayHigh, prevDayLow, todayHigh, todayLow;
+   DayRanges(m15, m15Closed, prevFrom, prevTo, todayFrom,
+             prevDayHigh, prevDayLow, todayHigh, todayLow);
+   double lvn[];
+   double prevPoc = (prevFrom >= 0) ? ComputePoc(m15, prevFrom, prevTo, lvn) : 0;
+   double lvnToday[];
+   double sessionPoc = (todayFrom >= 0) ? ComputePoc(m15, todayFrom, m15Closed, lvnToday) : 0;
+   double zoneTol = MathMax(atr * 0.5, MinStopDistance());
+   int pocBias = 0;
+   if(UsePocFlipBias && prevPoc > 0)
+   {
+      double lc = m15[m15Closed - 1].close;
+      if(lc > prevPoc + zoneTol) pocBias = 1;
+      else if(lc < prevPoc - zoneTol) pocBias = -1;
+   }
+
    // Most recent swings first; sweep must be in the last 8 closed M15 bars,
    // reaction within 3 bars after sweep and within last 2 closed bars.
    for(int si = swingCount - 1; si >= 0; si--)
@@ -358,10 +448,23 @@ void OnTick()
       Swing sw = swings[si];
       int direction = sw.isHigh ? -1 : 1; // sweep high -> sell, sweep low -> buy
       if(RejectCounterTrend && bias != 0 && direction != bias) continue;
+      if(pocBias != 0 && direction != pocBias) continue;
+      if(RequireZoneConfluence)
+      {
+         bool conf = NearLevel(sw.price, prevPoc, zoneTol) ||
+                     NearLevel(sw.price, sessionPoc, zoneTol) ||
+                     NearLevel(sw.price, prevDayHigh, zoneTol) ||
+                     NearLevel(sw.price, prevDayLow, zoneTol) ||
+                     NearLevel(sw.price, todayHigh, zoneTol) ||
+                     NearLevel(sw.price, todayLow, zoneTol);
+         for(int b = 0; b < ArraySize(lvn) && !conf; b++)
+            conf = NearLevel(sw.price, lvn[b], zoneTol);
+         if(!conf) continue;
+      }
 
       int sweepIdx = -1;
       double sweepExtreme = 0;
-      for(int i = MathMax(0, m15Closed - 8); i < m15Closed; i++)
+      for(int i = MathMax(0, m15Closed - 11); i < m15Closed; i++)
       {
          if(sw.isHigh)
          {
@@ -387,9 +490,31 @@ void OnTick()
          if(ok) { reactionIdx = i; break; }
       }
       if(reactionIdx < 0) continue;
-      if(m15Closed - 1 - reactionIdx > 2) continue; // freshness
 
-      double entry = m15[reactionIdx].close;
+      int entryIdx = reactionIdx;
+      if(RequireMss)
+      {
+         // Minor swing reference: extreme of 3 bars before the sweep bar.
+         double ref = (direction > 0) ? m15[sweepIdx].high : m15[sweepIdx].low;
+         bool havePre = false;
+         for(int i = MathMax(0, sweepIdx - 3); i < sweepIdx; i++)
+         {
+            double v = (direction > 0) ? m15[i].high : m15[i].low;
+            if(!havePre) { ref = v; havePre = true; }
+            else ref = (direction > 0) ? MathMax(ref, v) : MathMin(ref, v);
+         }
+         int mssIdx = -1;
+         for(int i = sweepIdx; i < MathMin(m15Closed, sweepIdx + 7); i++)
+         {
+            if(direction > 0 && m15[i].close > ref) { mssIdx = i; break; }
+            if(direction < 0 && m15[i].close < ref) { mssIdx = i; break; }
+         }
+         if(mssIdx < 0) continue;
+         entryIdx = MathMax(reactionIdx, mssIdx);
+      }
+      if(m15Closed - 1 - entryIdx > 2) continue; // freshness
+
+      double entry = m15[entryIdx].close;
       double sl = (direction > 0) ? sweepExtreme - buffer : sweepExtreme + buffer;
       if(MathAbs(entry - sl) < MinStopDistance())
          sl = (direction > 0) ? entry - MinStopDistance() : entry + MinStopDistance();
@@ -418,11 +543,14 @@ void OnTick()
          }
       }
       if(tp == 0) continue;
+      if(MaxRiskReward > 0) // v3 cap 1:3
+         tp = (direction > 0) ? MathMin(tp, entry + MaxRiskReward * risk)
+                              : MathMax(tp, entry - MaxRiskReward * risk);
 
       double lots = CalcLots(entry, sl);
       string dirText = direction > 0 ? "BUY" : "SELL";
-      PrintFormat("SignalKit SIGNAL %s %s entry=%.5f sl=%.5f tp=%.5f lots=%.2f bias=%d",
-                  _Symbol, dirText, entry, sl, tp, lots, bias);
+      PrintFormat("SignalKit SIGNAL %s %s entry=%.5f sl=%.5f tp=%.5f lots=%.2f bias=%d poc=%.5f",
+                  _Symbol, dirText, entry, sl, tp, lots, bias, prevPoc);
 
       if(lots <= 0)
       {
