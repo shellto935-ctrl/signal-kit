@@ -6,8 +6,14 @@
 measure before risking any money.
 
 ## এটা কী করে / What it does
-- EUR/USD, GBP/USD, XAU/USD (গোল্ড) চার্টে বসে। 4H swing high/low =
+- **v4:** একটা chart-এ বসেই EURUSD, GBPUSD, XAUUSD (গোল্ড), BTCUSD —
+  চারটাই নিজে scan করে (`SymbolsList` input)। 4H swing high/low =
   liquidity level, 15m-এ sweep + pin bar/engulfing reaction দেখলে trade নেয়।
+  প্রতি নতুন M15 bar-এ Experts log-এ heartbeat লাইন আসে
+  (`SignalKit HB <symbol> status=...`), যাতে বোঝা যায় EA বেঁচে আছে আর
+  কেন trade হলো/হলো না (outside-session, news-blackout, no-sweep, no-mss,
+  no-zone, no-2r-target ইত্যাদি)। Broker-এ কোনো symbol না থাকলে সেটা
+  log করে বাদ দিয়ে বাকিগুলো চলতে থাকে।
 - নিয়মগুলো কোডের ভেতরে: দিনে সর্বোচ্চ ২টা trade, পরপর ২টা loss হলে
   আজ বন্ধ, daily loss -1% হলে বন্ধ, একবারে একটাই position, London/New
   York session-এর বাইরে trade নয়, news blackout-এ trade নয়, বড়
@@ -24,8 +30,10 @@ measure before risking any money.
 3. MetaEditor খোলো (MT5-তে F4), ফাইলটা খুলে **Compile** (F7) চাপো।
    নিচে "0 errors" দেখালে ঠিক আছে।
 4. MT5-তে ফিরে Navigator-এ Expert Advisors-এর নিচে SignalKitEA দেখবে।
-   EURUSD, GBPUSD, XAUUSD — তিনটা আলাদা chart খুলে প্রতিটাতে EA টেনে বসাও।
-   (Broker-এর symbol নামে suffix থাকতে পারে, যেমন EURUSD.m — তাতেও চলবে।)
+   **একটা** EURUSD M15 chart খুলে শুধু সেটাতেই EA টেনে বসাও — v4 নিজেই
+   `SymbolsList`-এর সব symbol scan করে, আলাদা chart লাগবে না। পুরনো
+   বাড়তি EURUSD chart থাকলে বন্ধ করে দাও। (Broker-এর symbol নামে suffix
+   থাকলে `SymbolsList`-এ সেই নামই লিখতে হবে, যেমন EURUSD.m।)
 5. EA বসানোর সময় Inputs দেখবে। প্রথমে সব default রেখে দাও।
    **Algo Trading** বাটনটা MT5-এর উপরে চালু (সবুজ) করো।
 6. Experts ট্যাবে log দেখো: "LOG-ONLY mode" লেখা থাকবে। Signal এলে
@@ -40,6 +48,7 @@ measure before risking any money.
 ## Inputs ব্যাখ্যা / Inputs explained
 | Input | মানে / Meaning | Default |
 |---|---|---|
+| `SymbolsList` | কোন কোন symbol scan করবে (comma দিয়ে) | `EURUSD,GBPUSD,XAUUSD,BTCUSD` |
 | `AutoTradeEnabled` | true হলে সত্যি order দেবে / actually place orders | `false` |
 | `RequireDemoAccount` | real account-এ trade আটকাবে / block real accounts | `true` |
 | `RiskPercent` | প্রতি trade-এ balance-এর কত % risk | `0.25` |
@@ -63,6 +72,14 @@ London/New York-এর সময় ১ ঘণ্টা সরে — তখন 
 **News blackout:** প্রতি সপ্তাহে economic calendar দেখে বড় news-এর
 (Fed, CPI, NFP) সময়টা server time-এ বসিয়ে দাও, যেমন
 `NewsBlackoutStart = D'2026.12.16 21:30'`, শেষ ১ ঘণ্টা পরে।
+
+## VPS watchdog (24 ঘণ্টা চালানোর জন্য)
+Box pause/resume হলে MT5 মরে যায়। `watchdog.sh` প্রতি ৫ মিনিটে check করে
+MT5 বন্ধ থাকলে নিজে আবার চালু করে দেয়। Login/password script-এ লেখা
+নেই — নিজে `~/.signalkit-mt5.env` ফাইল বানিয়ে (chmod 600) তাতে
+`MT5_LOGIN`, `MT5_PASSWORD`, `MT5_SERVER` রাখতে হয়, তারপর crontab-এ
+`*/5 * * * * ~/watchdog.sh` লাইন যোগ করতে হয়। বিস্তারিত script-এর
+মাথার comment-এ।
 
 ## Prop firm সতর্কতা / Prop-firm warning
 - বেশিরভাগ prop firm-এ অন্যের signal/trade copy করা নিষেধ। একই EA
