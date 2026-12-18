@@ -8,7 +8,7 @@
 //| prop-firm rules — check your firm's written rules first.         |
 //+------------------------------------------------------------------+
 #property copyright "SignalKit (free, open-source)"
-#property version   "4.00"
+#property version   "4.10"
 #property strict
 
 #include <Trade/Trade.mqh>
@@ -42,10 +42,10 @@ input bool   UsePocFlipBias        = true;   // v3: prev-day POC flip role bias
 
 //--- Session (BROKER SERVER time hours — check your broker's clock!)
 input bool   UseSessionFilter      = true;
-input int    LondonStartHour       = 8;      // MetaQuotes-Demo server is GMT+0: 08:00 UTC
-input int    LondonEndHour         = 12;
-input int    NewYorkStartHour      = 13;     // 13:00 UTC on GMT+0 server
-input int    NewYorkEndHour        = 20;
+input int    LondonStartHour       = 10;     // MetaQuotes-Demo server GMT+2 (verified 2026-12-18): 10:00 server = 08:00 UTC
+input int    LondonEndHour         = 14;
+input int    NewYorkStartHour      = 15;     // 15:00 server = 13:00 UTC
+input int    NewYorkEndHour        = 22;
 
 //--- News blackout: automatic high-impact calendar filter + manual window
 input bool     UseNewsFilter       = true;   // pause 30 min around high-impact USD/EUR/GBP news
