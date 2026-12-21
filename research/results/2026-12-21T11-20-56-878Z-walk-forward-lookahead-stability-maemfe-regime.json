@@ -1,0 +1,1602 @@
+{
+  "experiment": "walk-forward-lookahead-stability-maemfe-regime",
+  "createdAt": "2026-12-21T11:20:56.879Z",
+  "gitNote": "strategy/entry/risk rules unchanged; research-only run",
+  "config": {
+    "strategyOptions": "V3_OPTIONS (MSS+cap3R+zone confluence+POC flip, HTF reject)",
+    "walkForward": {
+      "trainDays": 21,
+      "testDays": 7,
+      "stepDays": 7
+    },
+    "costs": "defaultCost spread+commission + 25% slippage allowance, deducted in R",
+    "lookahead": {
+      "truncateFraction": 0.6,
+      "guardCandles": 96
+    },
+    "stabilityHistoryLengths": [
+      100,
+      320,
+      1000,
+      3000
+    ]
+  },
+  "dataSource": "Yahoo Finance chart API: EURUSD=X, GBPUSD=X, GC=F (gold futures proxy); 15m 60d, 1h 6mo aggregated to 4H",
+  "results": {
+    "EUR/USD": {
+      "walkForward": {
+        "symbol": "EUR/USD",
+        "config": {
+          "trainDays": 21,
+          "testDays": 7,
+          "stepDays": 7,
+          "slippagePriceUnits": 0.00003,
+          "costPriceUnits": 0.00015000000000000001,
+          "strategyOptions": {
+            "htfMode": "reject",
+            "minRiskReward": 2,
+            "maxRiskReward": 3,
+            "requireMss": true,
+            "requireZoneConfluence": true,
+            "usePocFlipBias": true
+          }
+        },
+        "dataRange": {
+          "entryCandles": 5634,
+          "structureCandles": 775,
+          "fromMs": 1790636400000,
+          "toMs": 1797852009000
+        },
+        "windows": [
+          {
+            "index": 0,
+            "trainStartMs": 1790636400000,
+            "testStartMs": 1792450800000,
+            "testEndMs": 1793055600000,
+            "metrics": {
+              "trades": 1,
+              "wins": 0,
+              "losses": 1,
+              "open": 0,
+              "winRatePct": 0,
+              "profitFactor": 0,
+              "expectancyR": -1.103,
+              "totalR": -1.103,
+              "grossTotalR": -1,
+              "totalCostR": 0.103,
+              "maxDrawdownR": 1.103,
+              "maxConsecutiveLosses": 1
+            },
+            "trades": [
+              {
+                "symbol": "EUR/USD",
+                "direction": "UP",
+                "entryPrice": 1.1230907440185547,
+                "stopLoss": 1.1216308210372925,
+                "takeProfit": 1.1263798475265503,
+                "entryTimeMs": 1792600200000,
+                "session": "NewYork",
+                "outcome": "LOSS",
+                "rMultiple": -1.103,
+                "grossR": -1,
+                "costR": 0.103,
+                "maeR": -1.724,
+                "mfeR": 1.819,
+                "exitTimeMs": 1792667700000,
+                "holdCandles": 75,
+                "regimeTag": {
+                  "regime": "SIDEWAYS",
+                  "adx": 15.93,
+                  "atr": 0.000513,
+                  "atrPercentile": 59.2,
+                  "emaSlopeAtr": -0.0756,
+                  "trendDirection": "DOWN"
+                }
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "trainStartMs": 1791241200000,
+            "testStartMs": 1793055600000,
+            "testEndMs": 1793660400000,
+            "metrics": {
+              "trades": 1,
+              "wins": 0,
+              "losses": 1,
+              "open": 0,
+              "winRatePct": 0,
+              "profitFactor": 0,
+              "expectancyR": -1.088,
+              "totalR": -1.088,
+              "grossTotalR": -1,
+              "totalCostR": 0.088,
+              "maxDrawdownR": 1.088,
+              "maxConsecutiveLosses": 1
+            },
+            "trades": [
+              {
+                "symbol": "EUR/USD",
+                "direction": "UP",
+                "entryPrice": 1.1205737590789795,
+                "stopLoss": 1.11886898021698,
+                "takeProfit": 1.1243535280227661,
+                "entryTimeMs": 1793356200000,
+                "session": "London",
+                "outcome": "LOSS",
+                "rMultiple": -1.088,
+                "grossR": -1,
+                "costR": 0.088,
+                "maeR": -1.543,
+                "mfeR": 0.147,
+                "exitTimeMs": 1793364300000,
+                "holdCandles": 9,
+                "regimeTag": {
+                  "regime": "WEAK_TREND",
+                  "adx": 20.57,
+                  "atr": 0.000582,
+                  "atrPercentile": 71.4,
+                  "emaSlopeAtr": 0.1177,
+                  "trendDirection": "UP"
+                }
+              }
+            ]
+          },
+          {
+            "index": 2,
+            "trainStartMs": 1791846000000,
+            "testStartMs": 1793660400000,
+            "testEndMs": 1794265200000,
+            "metrics": {
+              "trades": 1,
+              "wins": 0,
+              "losses": 1,
+              "open": 0,
+              "winRatePct": 0,
+              "profitFactor": 0,
+              "expectancyR": -1.095,
+              "totalR": -1.095,
+              "grossTotalR": -1,
+              "totalCostR": 0.095,
+              "maxDrawdownR": 1.095,
+              "maxConsecutiveLosses": 1
+            },
+            "trades": [
+              {
+                "symbol": "EUR/USD",
+                "direction": "UP",
+                "entryPrice": 1.1203227043151855,
+                "stopLoss": 1.1187436912536621,
+                "takeProfit": 1.123974323272705,
+                "entryTimeMs": 1793691000000,
+                "session": "London",
+                "outcome": "LOSS",
+                "rMultiple": -1.095,
+                "grossR": -1,
+                "costR": 0.095,
+                "maeR": -1.111,
+                "mfeR": 0.318,
+                "exitTimeMs": 1793700900000,
+                "holdCandles": 11,
+                "regimeTag": {
+                  "regime": "SIDEWAYS",
+                  "adx": 14.85,
+                  "atr": 0.000367,
+                  "atrPercentile": 32.7,
+                  "emaSlopeAtr": 0.1053,
+                  "trendDirection": "UP"
+                }
+              }
+            ]
+          },
+          {
+            "index": 3,
+            "trainStartMs": 1792450800000,
+            "testStartMs": 1794265200000,
+            "testEndMs": 1794870000000,
+            "metrics": {
+              "trades": 0,
+              "wins": 0,
+              "losses": 0,
+              "open": 0,
+              "winRatePct": 0,
+              "profitFactor": null,
+              "expectancyR": 0,
+              "totalR": 0,
+              "grossTotalR": 0,
+              "totalCostR": 0,
+              "maxDrawdownR": 0,
+              "maxConsecutiveLosses": 0
+            },
+            "trades": []
+          },
+          {
+            "index": 4,
+            "trainStartMs": 1793055600000,
+            "testStartMs": 1794870000000,
+            "testEndMs": 1795474800000,
+            "metrics": {
+              "trades": 0,
+              "wins": 0,
+              "losses": 0,
+              "open": 0,
+              "winRatePct": 0,
+              "profitFactor": null,
+              "expectancyR": 0,
+              "totalR": 0,
+              "grossTotalR": 0,
+              "totalCostR": 0,
+              "maxDrawdownR": 0,
+              "maxConsecutiveLosses": 0
+            },
+            "trades": []
+          },
+          {
+            "index": 5,
+            "trainStartMs": 1793660400000,
+            "testStartMs": 1795474800000,
+            "testEndMs": 1796079600000,
+            "metrics": {
+              "trades": 1,
+              "wins": 0,
+              "losses": 1,
+              "open": 0,
+              "winRatePct": 0,
+              "profitFactor": 0,
+              "expectancyR": -1.129,
+              "totalR": -1.129,
+              "grossTotalR": -1,
+              "totalCostR": 0.129,
+              "maxDrawdownR": 1.129,
+              "maxConsecutiveLosses": 1
+            },
+            "trades": [
+              {
+                "symbol": "EUR/USD",
+                "direction": "UP",
+                "entryPrice": 1.098056435585022,
+                "stopLoss": 1.0968927476882935,
+                "takeProfit": 1.1008366346359253,
+                "entryTimeMs": 1795698000000,
+                "session": "NewYork",
+                "outcome": "LOSS",
+                "rMultiple": -1.129,
+                "grossR": -1,
+                "costR": 0.129,
+                "maeR": -1.035,
+                "mfeR": 0.933,
+                "exitTimeMs": 1795732200000,
+                "holdCandles": 38,
+                "regimeTag": {
+                  "regime": "SIDEWAYS",
+                  "adx": 18.65,
+                  "atr": 0.00037,
+                  "atrPercentile": 31.9,
+                  "emaSlopeAtr": 0.0473,
+                  "trendDirection": "UP"
+                }
+              }
+            ]
+          },
+          {
+            "index": 6,
+            "trainStartMs": 1794265200000,
+            "testStartMs": 1796079600000,
+            "testEndMs": 1796684400000,
+            "metrics": {
+              "trades": 0,
+              "wins": 0,
+              "losses": 0,
+              "open": 0,
+              "winRatePct": 0,
+              "profitFactor": null,
+              "expectancyR": 0,
+              "totalR": 0,
+              "grossTotalR": 0,
+              "totalCostR": 0,
+              "maxDrawdownR": 0,
+              "maxConsecutiveLosses": 0
+            },
+            "trades": []
+          },
+          {
+            "index": 7,
+            "trainStartMs": 1794870000000,
+            "testStartMs": 1796684400000,
+            "testEndMs": 1797289200000,
+            "metrics": {
+              "trades": 0,
+              "wins": 0,
+              "losses": 0,
+              "open": 0,
+              "winRatePct": 0,
+              "profitFactor": null,
+              "expectancyR": 0,
+              "totalR": 0,
+              "grossTotalR": 0,
+              "totalCostR": 0,
+              "maxDrawdownR": 0,
+              "maxConsecutiveLosses": 0
+            },
+            "trades": []
+          },
+          {
+            "index": 8,
+            "trainStartMs": 1795474800000,
+            "testStartMs": 1797289200000,
+            "testEndMs": 1797894000000,
+            "metrics": {
+              "trades": 0,
+              "wins": 0,
+              "losses": 0,
+              "open": 0,
+              "winRatePct": 0,
+              "profitFactor": null,
+              "expectancyR": 0,
+              "totalR": 0,
+              "grossTotalR": 0,
+              "totalCostR": 0,
+              "maxDrawdownR": 0,
+              "maxConsecutiveLosses": 0
+            },
+            "trades": []
+          }
+        ],
+        "combined": {
+          "trades": 4,
+          "wins": 0,
+          "losses": 4,
+          "open": 0,
+          "winRatePct": 0,
+          "profitFactor": 0,
+          "expectancyR": -1.104,
+          "totalR": -4.415,
+          "grossTotalR": -4,
+          "totalCostR": 0.415,
+          "maxDrawdownR": 4.415,
+          "maxConsecutiveLosses": 4
+        },
+        "combinedTrades": [
+          {
+            "symbol": "EUR/USD",
+            "direction": "UP",
+            "entryPrice": 1.1230907440185547,
+            "stopLoss": 1.1216308210372925,
+            "takeProfit": 1.1263798475265503,
+            "entryTimeMs": 1792600200000,
+            "session": "NewYork",
+            "outcome": "LOSS",
+            "rMultiple": -1.103,
+            "grossR": -1,
+            "costR": 0.103,
+            "maeR": -1.724,
+            "mfeR": 1.819,
+            "exitTimeMs": 1792667700000,
+            "holdCandles": 75,
+            "regimeTag": {
+              "regime": "SIDEWAYS",
+              "adx": 15.93,
+              "atr": 0.000513,
+              "atrPercentile": 59.2,
+              "emaSlopeAtr": -0.0756,
+              "trendDirection": "DOWN"
+            }
+          },
+          {
+            "symbol": "EUR/USD",
+            "direction": "UP",
+            "entryPrice": 1.1205737590789795,
+            "stopLoss": 1.11886898021698,
+            "takeProfit": 1.1243535280227661,
+            "entryTimeMs": 1793356200000,
+            "session": "London",
+            "outcome": "LOSS",
+            "rMultiple": -1.088,
+            "grossR": -1,
+            "costR": 0.088,
+            "maeR": -1.543,
+            "mfeR": 0.147,
+            "exitTimeMs": 1793364300000,
+            "holdCandles": 9,
+            "regimeTag": {
+              "regime": "WEAK_TREND",
+              "adx": 20.57,
+              "atr": 0.000582,
+              "atrPercentile": 71.4,
+              "emaSlopeAtr": 0.1177,
+              "trendDirection": "UP"
+            }
+          },
+          {
+            "symbol": "EUR/USD",
+            "direction": "UP",
+            "entryPrice": 1.1203227043151855,
+            "stopLoss": 1.1187436912536621,
+            "takeProfit": 1.123974323272705,
+            "entryTimeMs": 1793691000000,
+            "session": "London",
+            "outcome": "LOSS",
+            "rMultiple": -1.095,
+            "grossR": -1,
+            "costR": 0.095,
+            "maeR": -1.111,
+            "mfeR": 0.318,
+            "exitTimeMs": 1793700900000,
+            "holdCandles": 11,
+            "regimeTag": {
+              "regime": "SIDEWAYS",
+              "adx": 14.85,
+              "atr": 0.000367,
+              "atrPercentile": 32.7,
+              "emaSlopeAtr": 0.1053,
+              "trendDirection": "UP"
+            }
+          },
+          {
+            "symbol": "EUR/USD",
+            "direction": "UP",
+            "entryPrice": 1.098056435585022,
+            "stopLoss": 1.0968927476882935,
+            "takeProfit": 1.1008366346359253,
+            "entryTimeMs": 1795698000000,
+            "session": "NewYork",
+            "outcome": "LOSS",
+            "rMultiple": -1.129,
+            "grossR": -1,
+            "costR": 0.129,
+            "maeR": -1.035,
+            "mfeR": 0.933,
+            "exitTimeMs": 1795732200000,
+            "holdCandles": 38,
+            "regimeTag": {
+              "regime": "SIDEWAYS",
+              "adx": 18.65,
+              "atr": 0.00037,
+              "atrPercentile": 31.9,
+              "emaSlopeAtr": 0.0473,
+              "trendDirection": "UP"
+            }
+          }
+        ],
+        "profitableWindows": 0,
+        "regime": {
+          "byRegime": {
+            "SIDEWAYS": {
+              "trades": 3,
+              "wins": 0,
+              "losses": 3,
+              "open": 0,
+              "winRatePct": 0,
+              "profitFactor": 0,
+              "expectancyR": -1.109,
+              "totalR": -3.327,
+              "grossTotalR": -3,
+              "totalCostR": 0.327,
+              "maxDrawdownR": 3.327,
+              "maxConsecutiveLosses": 3
+            },
+            "WEAK_TREND": {
+              "trades": 1,
+              "wins": 0,
+              "losses": 1,
+              "open": 0,
+              "winRatePct": 0,
+              "profitFactor": 0,
+              "expectancyR": -1.088,
+              "totalR": -1.088,
+              "grossTotalR": -1,
+              "totalCostR": 0.088,
+              "maxDrawdownR": 1.088,
+              "maxConsecutiveLosses": 1
+            }
+          },
+          "byVolatility": {
+            "ATR_MID": {
+              "trades": 4,
+              "wins": 0,
+              "losses": 4,
+              "open": 0,
+              "winRatePct": 0,
+              "profitFactor": 0,
+              "expectancyR": -1.104,
+              "totalR": -4.415,
+              "grossTotalR": -4,
+              "totalCostR": 0.415,
+              "maxDrawdownR": 4.415,
+              "maxConsecutiveLosses": 4
+            }
+          },
+          "byDirection": {
+            "UP": {
+              "trades": 4,
+              "wins": 0,
+              "losses": 4,
+              "open": 0,
+              "winRatePct": 0,
+              "profitFactor": 0,
+              "expectancyR": -1.104,
+              "totalR": -4.415,
+              "grossTotalR": -4,
+              "totalCostR": 0.415,
+              "maxDrawdownR": 4.415,
+              "maxConsecutiveLosses": 4
+            }
+          }
+        }
+      },
+      "maeMfe": {
+        "trades": 4,
+        "avgMaeR": -1.353,
+        "avgMfeR": 0.804,
+        "medianMaeR": -1.111,
+        "medianMfeR": 0.933,
+        "lossesThatReached1R": 1,
+        "lossesThatReached1RPct": 25,
+        "winsNearlyStopped": 0,
+        "avgMfeCapturePct": null,
+        "byOutcome": {
+          "WIN": {
+            "trades": 0,
+            "avgMaeR": 0,
+            "avgMfeR": 0
+          },
+          "LOSS": {
+            "trades": 4,
+            "avgMaeR": -1.353,
+            "avgMfeR": 0.804
+          },
+          "OPEN": {
+            "trades": 0,
+            "avgMaeR": 0,
+            "avgMfeR": 0
+          }
+        }
+      },
+      "lookahead": {
+        "symbol": "EUR/USD",
+        "truncateAtMs": 1794933900000,
+        "comparedTrades": 3,
+        "mismatches": [],
+        "passed": true
+      },
+      "stability": {
+        "symbol": "EUR/USD",
+        "atMs": 1797852909000,
+        "rows": [
+          {
+            "historyCandles": 100,
+            "atr": 0.000637,
+            "ema20": 1.0697927878991575,
+            "adx": 30.84,
+            "htfBias": "DOWN",
+            "prevDayPoc": null,
+            "swingCount": 6
+          },
+          {
+            "historyCandles": 320,
+            "atr": 0.000637,
+            "ema20": 1.0697927013577615,
+            "adx": 30.77,
+            "htfBias": "DOWN",
+            "prevDayPoc": null,
+            "swingCount": 6
+          },
+          {
+            "historyCandles": 1000,
+            "atr": 0.000637,
+            "ema20": 1.0697927013577615,
+            "adx": 30.77,
+            "htfBias": "DOWN",
+            "prevDayPoc": null,
+            "swingCount": 12
+          },
+          {
+            "historyCandles": 3000,
+            "atr": 0.000637,
+            "ema20": 1.0697927013577615,
+            "adx": 30.77,
+            "htfBias": "DOWN",
+            "prevDayPoc": null,
+            "swingCount": 37
+          }
+        ],
+        "maxDriftPct": {
+          "atr": 0,
+          "ema20": 0,
+          "adx": 0.227,
+          "prevDayPoc": null
+        },
+        "biasStable": true
+      }
+    },
+    "GBP/USD": {
+      "walkForward": {
+        "symbol": "GBP/USD",
+        "config": {
+          "trainDays": 21,
+          "testDays": 7,
+          "stepDays": 7,
+          "slippagePriceUnits": 0.000045,
+          "costPriceUnits": 0.00022500000000000002,
+          "strategyOptions": {
+            "htfMode": "reject",
+            "minRiskReward": 2,
+            "maxRiskReward": 3,
+            "requireMss": true,
+            "requireZoneConfluence": true,
+            "usePocFlipBias": true
+          }
+        },
+        "dataRange": {
+          "entryCandles": 5635,
+          "structureCandles": 776,
+          "fromMs": 1790636400000,
+          "toMs": 1797852009000
+        },
+        "windows": [
+          {
+            "index": 0,
+            "trainStartMs": 1790636400000,
+            "testStartMs": 1792450800000,
+            "testEndMs": 1793055600000,
+            "metrics": {
+              "trades": 3,
+              "wins": 1,
+              "losses": 1,
+              "open": 1,
+              "winRatePct": 50,
+              "profitFactor": 1.754,
+              "expectancyR": 0.436,
+              "totalR": 0.872,
+              "grossTotalR": 1.147,
+              "totalCostR": 0.275,
+              "maxDrawdownR": 1.157,
+              "maxConsecutiveLosses": 1
+            },
+            "trades": [
+              {
+                "symbol": "GBP/USD",
+                "direction": "UP",
+                "entryPrice": 1.3393694162368774,
+                "stopLoss": 1.3379328582763672,
+                "takeProfit": 1.3436790901184081,
+                "entryTimeMs": 1792596600000,
+                "session": "NewYork",
+                "outcome": "LOSS",
+                "rMultiple": -1.157,
+                "grossR": -1,
+                "costR": 0.157,
+                "maeR": -1.06,
+                "mfeR": 0.587,
+                "exitTimeMs": 1792610100000,
+                "holdCandles": 15,
+                "regimeTag": {
+                  "regime": "SIDEWAYS",
+                  "adx": 17.66,
+                  "atr": 0.000607,
+                  "atrPercentile": 62.9,
+                  "emaSlopeAtr": -0.0496,
+                  "trendDirection": "DOWN"
+                }
+              },
+              {
+                "symbol": "GBP/USD",
+                "direction": "UP",
+                "entryPrice": 1.3381506204605103,
+                "stopLoss": 1.335377130317688,
+                "takeProfit": 1.343833088874817,
+                "entryTimeMs": 1792684800000,
+                "session": "NewYork",
+                "outcome": "OPEN",
+                "rMultiple": 0,
+                "grossR": 0,
+                "costR": 0.081,
+                "maeR": -0.593,
+                "mfeR": 0.944,
+                "exitTimeMs": 1792771200000,
+                "holdCandles": 96,
+                "regimeTag": {
+                  "regime": "STRONG_TREND",
+                  "adx": 29.94,
+                  "atr": 0.000707,
+                  "atrPercentile": 75.5,
+                  "emaSlopeAtr": -0.1054,
+                  "trendDirection": "DOWN"
+                }
+              },
+              {
+                "symbol": "GBP/USD",
+                "direction": "DOWN",
+                "entryPrice": 1.3370771408081055,
+                "stopLoss": 1.338977780532837,
+                "takeProfit": 1.3329956531524658,
+                "entryTimeMs": 1792772100000,
+                "session": "NewYork",
+                "outcome": "WIN",
+                "rMultiple": 2.029,
+                "grossR": 2.147,
+                "costR": 0.118,
+                "maeR": -0.904,
+                "mfeR": 2.166,
+                "exitTimeMs": 1793023200000,
+                "holdCandles": 77,
+                "regimeTag": {
+                  "regime": "SIDEWAYS",
+                  "adx": 13.72,
+                  "atr": 0.000725,
+                  "atrPercentile": 78,
+                  "emaSlopeAtr": -0.0047,
+                  "trendDirection": "FLAT"
+                }
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "trainStartMs": 1791241200000,
+            "testStartMs": 1793055600000,
+            "testEndMs": 1793660400000,
+            "metrics": {
+              "trades": 0,
+              "wins": 0,
+              "losses": 0,
+              "open": 0,
+              "winRatePct": 0,
+              "profitFactor": null,
+              "expectancyR": 0,
+              "totalR": 0,
+              "grossTotalR": 0,
+              "totalCostR": 0,
+              "maxDrawdownR": 0,
+              "maxConsecutiveLosses": 0
+            },
+            "trades": []
+          },
+          {
+            "index": 2,
+            "trainStartMs": 1791846000000,
+            "testStartMs": 1793660400000,
+            "testEndMs": 1794265200000,
+            "metrics": {
+              "trades": 0,
+              "wins": 0,
+              "losses": 0,
+              "open": 0,
+              "winRatePct": 0,
+              "profitFactor": null,
+              "expectancyR": 0,
+              "totalR": 0,
+              "grossTotalR": 0,
+              "totalCostR": 0,
+              "maxDrawdownR": 0,
+              "maxConsecutiveLosses": 0
+            },
+            "trades": []
+          },
+          {
+            "index": 3,
+            "trainStartMs": 1792450800000,
+            "testStartMs": 1794265200000,
+            "testEndMs": 1794870000000,
+            "metrics": {
+              "trades": 1,
+              "wins": 0,
+              "losses": 0,
+              "open": 1,
+              "winRatePct": 0,
+              "profitFactor": null,
+              "expectancyR": 0,
+              "totalR": 0,
+              "grossTotalR": 0,
+              "totalCostR": 0,
+              "maxDrawdownR": 0,
+              "maxConsecutiveLosses": 0
+            },
+            "trades": [
+              {
+                "symbol": "GBP/USD",
+                "direction": "DOWN",
+                "entryPrice": 1.325644612312317,
+                "stopLoss": 1.3276219036102295,
+                "takeProfit": 1.3207597732543945,
+                "entryTimeMs": 1794494700000,
+                "session": "NewYork",
+                "outcome": "OPEN",
+                "rMultiple": 0,
+                "grossR": 0,
+                "costR": 0.114,
+                "maeR": -0.116,
+                "mfeR": 1.844,
+                "exitTimeMs": 1794581100000,
+                "holdCandles": 96,
+                "regimeTag": {
+                  "regime": "SIDEWAYS",
+                  "adx": 19.84,
+                  "atr": 0.000769,
+                  "atrPercentile": 84,
+                  "emaSlopeAtr": -0.0643,
+                  "trendDirection": "DOWN"
+                }
+              }
+            ]
+          },
+          {
+            "index": 4,
+            "trainStartMs": 1793055600000,
+            "testStartMs": 1794870000000,
+            "testEndMs": 1795474800000,
+            "metrics": {
+              "trades": 0,
+              "wins": 0,
+              "losses": 0,
+              "open": 0,
+              "winRatePct": 0,
+              "profitFactor": null,
+              "expectancyR": 0,
+              "totalR": 0,
+              "grossTotalR": 0,
+              "totalCostR": 0,
+              "maxDrawdownR": 0,
+              "maxConsecutiveLosses": 0
+            },
+            "trades": []
+          },
+          {
+            "index": 5,
+            "trainStartMs": 1793660400000,
+            "testStartMs": 1795474800000,
+            "testEndMs": 1796079600000,
+            "metrics": {
+              "trades": 0,
+              "wins": 0,
+              "losses": 0,
+              "open": 0,
+              "winRatePct": 0,
+              "profitFactor": null,
+              "expectancyR": 0,
+              "totalR": 0,
+              "grossTotalR": 0,
+              "totalCostR": 0,
+              "maxDrawdownR": 0,
+              "maxConsecutiveLosses": 0
+            },
+            "trades": []
+          },
+          {
+            "index": 6,
+            "trainStartMs": 1794265200000,
+            "testStartMs": 1796079600000,
+            "testEndMs": 1796684400000,
+            "metrics": {
+              "trades": 0,
+              "wins": 0,
+              "losses": 0,
+              "open": 0,
+              "winRatePct": 0,
+              "profitFactor": null,
+              "expectancyR": 0,
+              "totalR": 0,
+              "grossTotalR": 0,
+              "totalCostR": 0,
+              "maxDrawdownR": 0,
+              "maxConsecutiveLosses": 0
+            },
+            "trades": []
+          },
+          {
+            "index": 7,
+            "trainStartMs": 1794870000000,
+            "testStartMs": 1796684400000,
+            "testEndMs": 1797289200000,
+            "metrics": {
+              "trades": 0,
+              "wins": 0,
+              "losses": 0,
+              "open": 0,
+              "winRatePct": 0,
+              "profitFactor": null,
+              "expectancyR": 0,
+              "totalR": 0,
+              "grossTotalR": 0,
+              "totalCostR": 0,
+              "maxDrawdownR": 0,
+              "maxConsecutiveLosses": 0
+            },
+            "trades": []
+          },
+          {
+            "index": 8,
+            "trainStartMs": 1795474800000,
+            "testStartMs": 1797289200000,
+            "testEndMs": 1797894000000,
+            "metrics": {
+              "trades": 0,
+              "wins": 0,
+              "losses": 0,
+              "open": 0,
+              "winRatePct": 0,
+              "profitFactor": null,
+              "expectancyR": 0,
+              "totalR": 0,
+              "grossTotalR": 0,
+              "totalCostR": 0,
+              "maxDrawdownR": 0,
+              "maxConsecutiveLosses": 0
+            },
+            "trades": []
+          }
+        ],
+        "combined": {
+          "trades": 4,
+          "wins": 1,
+          "losses": 1,
+          "open": 2,
+          "winRatePct": 50,
+          "profitFactor": 1.754,
+          "expectancyR": 0.436,
+          "totalR": 0.872,
+          "grossTotalR": 1.147,
+          "totalCostR": 0.275,
+          "maxDrawdownR": 1.157,
+          "maxConsecutiveLosses": 1
+        },
+        "combinedTrades": [
+          {
+            "symbol": "GBP/USD",
+            "direction": "UP",
+            "entryPrice": 1.3393694162368774,
+            "stopLoss": 1.3379328582763672,
+            "takeProfit": 1.3436790901184081,
+            "entryTimeMs": 1792596600000,
+            "session": "NewYork",
+            "outcome": "LOSS",
+            "rMultiple": -1.157,
+            "grossR": -1,
+            "costR": 0.157,
+            "maeR": -1.06,
+            "mfeR": 0.587,
+            "exitTimeMs": 1792610100000,
+            "holdCandles": 15,
+            "regimeTag": {
+              "regime": "SIDEWAYS",
+              "adx": 17.66,
+              "atr": 0.000607,
+              "atrPercentile": 62.9,
+              "emaSlopeAtr": -0.0496,
+              "trendDirection": "DOWN"
+            }
+          },
+          {
+            "symbol": "GBP/USD",
+            "direction": "UP",
+            "entryPrice": 1.3381506204605103,
+            "stopLoss": 1.335377130317688,
+            "takeProfit": 1.343833088874817,
+            "entryTimeMs": 1792684800000,
+            "session": "NewYork",
+            "outcome": "OPEN",
+            "rMultiple": 0,
+            "grossR": 0,
+            "costR": 0.081,
+            "maeR": -0.593,
+            "mfeR": 0.944,
+            "exitTimeMs": 1792771200000,
+            "holdCandles": 96,
+            "regimeTag": {
+              "regime": "STRONG_TREND",
+              "adx": 29.94,
+              "atr": 0.000707,
+              "atrPercentile": 75.5,
+              "emaSlopeAtr": -0.1054,
+              "trendDirection": "DOWN"
+            }
+          },
+          {
+            "symbol": "GBP/USD",
+            "direction": "DOWN",
+            "entryPrice": 1.3370771408081055,
+            "stopLoss": 1.338977780532837,
+            "takeProfit": 1.3329956531524658,
+            "entryTimeMs": 1792772100000,
+            "session": "NewYork",
+            "outcome": "WIN",
+            "rMultiple": 2.029,
+            "grossR": 2.147,
+            "costR": 0.118,
+            "maeR": -0.904,
+            "mfeR": 2.166,
+            "exitTimeMs": 1793023200000,
+            "holdCandles": 77,
+            "regimeTag": {
+              "regime": "SIDEWAYS",
+              "adx": 13.72,
+              "atr": 0.000725,
+              "atrPercentile": 78,
+              "emaSlopeAtr": -0.0047,
+              "trendDirection": "FLAT"
+            }
+          },
+          {
+            "symbol": "GBP/USD",
+            "direction": "DOWN",
+            "entryPrice": 1.325644612312317,
+            "stopLoss": 1.3276219036102295,
+            "takeProfit": 1.3207597732543945,
+            "entryTimeMs": 1794494700000,
+            "session": "NewYork",
+            "outcome": "OPEN",
+            "rMultiple": 0,
+            "grossR": 0,
+            "costR": 0.114,
+            "maeR": -0.116,
+            "mfeR": 1.844,
+            "exitTimeMs": 1794581100000,
+            "holdCandles": 96,
+            "regimeTag": {
+              "regime": "SIDEWAYS",
+              "adx": 19.84,
+              "atr": 0.000769,
+              "atrPercentile": 84,
+              "emaSlopeAtr": -0.0643,
+              "trendDirection": "DOWN"
+            }
+          }
+        ],
+        "profitableWindows": 1,
+        "regime": {
+          "byRegime": {
+            "SIDEWAYS": {
+              "trades": 3,
+              "wins": 1,
+              "losses": 1,
+              "open": 1,
+              "winRatePct": 50,
+              "profitFactor": 1.754,
+              "expectancyR": 0.436,
+              "totalR": 0.872,
+              "grossTotalR": 1.147,
+              "totalCostR": 0.275,
+              "maxDrawdownR": 1.157,
+              "maxConsecutiveLosses": 1
+            },
+            "STRONG_TREND": {
+              "trades": 1,
+              "wins": 0,
+              "losses": 0,
+              "open": 1,
+              "winRatePct": 0,
+              "profitFactor": null,
+              "expectancyR": 0,
+              "totalR": 0,
+              "grossTotalR": 0,
+              "totalCostR": 0,
+              "maxDrawdownR": 0,
+              "maxConsecutiveLosses": 0
+            }
+          },
+          "byVolatility": {
+            "ATR_HIGH": {
+              "trades": 3,
+              "wins": 1,
+              "losses": 0,
+              "open": 2,
+              "winRatePct": 100,
+              "profitFactor": null,
+              "expectancyR": 2.029,
+              "totalR": 2.029,
+              "grossTotalR": 2.147,
+              "totalCostR": 0.118,
+              "maxDrawdownR": 0,
+              "maxConsecutiveLosses": 0
+            },
+            "ATR_MID": {
+              "trades": 1,
+              "wins": 0,
+              "losses": 1,
+              "open": 0,
+              "winRatePct": 0,
+              "profitFactor": 0,
+              "expectancyR": -1.157,
+              "totalR": -1.157,
+              "grossTotalR": -1,
+              "totalCostR": 0.157,
+              "maxDrawdownR": 1.157,
+              "maxConsecutiveLosses": 1
+            }
+          },
+          "byDirection": {
+            "DOWN": {
+              "trades": 2,
+              "wins": 1,
+              "losses": 0,
+              "open": 1,
+              "winRatePct": 100,
+              "profitFactor": null,
+              "expectancyR": 2.029,
+              "totalR": 2.029,
+              "grossTotalR": 2.147,
+              "totalCostR": 0.118,
+              "maxDrawdownR": 0,
+              "maxConsecutiveLosses": 0
+            },
+            "UP": {
+              "trades": 2,
+              "wins": 0,
+              "losses": 1,
+              "open": 1,
+              "winRatePct": 0,
+              "profitFactor": 0,
+              "expectancyR": -1.157,
+              "totalR": -1.157,
+              "grossTotalR": -1,
+              "totalCostR": 0.157,
+              "maxDrawdownR": 1.157,
+              "maxConsecutiveLosses": 1
+            }
+          }
+        }
+      },
+      "maeMfe": {
+        "trades": 4,
+        "avgMaeR": -0.668,
+        "avgMfeR": 1.385,
+        "medianMaeR": -0.593,
+        "medianMfeR": 1.844,
+        "lossesThatReached1R": 0,
+        "lossesThatReached1RPct": 0,
+        "winsNearlyStopped": 1,
+        "avgMfeCapturePct": 93.7,
+        "byOutcome": {
+          "WIN": {
+            "trades": 1,
+            "avgMaeR": -0.904,
+            "avgMfeR": 2.166
+          },
+          "LOSS": {
+            "trades": 1,
+            "avgMaeR": -1.06,
+            "avgMfeR": 0.587
+          },
+          "OPEN": {
+            "trades": 2,
+            "avgMaeR": -0.354,
+            "avgMfeR": 1.394
+          }
+        }
+      },
+      "lookahead": {
+        "symbol": "GBP/USD",
+        "truncateAtMs": 1794933900000,
+        "comparedTrades": 4,
+        "mismatches": [],
+        "passed": true
+      },
+      "stability": {
+        "symbol": "GBP/USD",
+        "atMs": 1797852909000,
+        "rows": [
+          {
+            "historyCandles": 100,
+            "atr": 0.000683,
+            "ema20": 1.277961453848004,
+            "adx": 11.47,
+            "htfBias": "DOWN",
+            "prevDayPoc": null,
+            "swingCount": 5
+          },
+          {
+            "historyCandles": 320,
+            "atr": 0.000683,
+            "ema20": 1.27796151249346,
+            "adx": 11.53,
+            "htfBias": "DOWN",
+            "prevDayPoc": null,
+            "swingCount": 5
+          },
+          {
+            "historyCandles": 1000,
+            "atr": 0.000683,
+            "ema20": 1.27796151249346,
+            "adx": 11.53,
+            "htfBias": "DOWN",
+            "prevDayPoc": null,
+            "swingCount": 10
+          },
+          {
+            "historyCandles": 3000,
+            "atr": 0.000683,
+            "ema20": 1.27796151249346,
+            "adx": 11.53,
+            "htfBias": "DOWN",
+            "prevDayPoc": null,
+            "swingCount": 36
+          }
+        ],
+        "maxDriftPct": {
+          "atr": 0,
+          "ema20": 0,
+          "adx": 0.52,
+          "prevDayPoc": null
+        },
+        "biasStable": true
+      }
+    },
+    "XAU/USD": {
+      "walkForward": {
+        "symbol": "XAU/USD",
+        "config": {
+          "trainDays": 21,
+          "testDays": 7,
+          "stepDays": 7,
+          "slippagePriceUnits": 0.0875,
+          "costPriceUnits": 0.4375,
+          "strategyOptions": {
+            "htfMode": "reject",
+            "minRiskReward": 2,
+            "maxRiskReward": 3,
+            "requireMss": true,
+            "requireZoneConfluence": true,
+            "usePocFlipBias": true
+          }
+        },
+        "dataRange": {
+          "entryCandles": 4484,
+          "structureCandles": 731,
+          "fromMs": 1791777600000,
+          "toMs": 1797851452000
+        },
+        "windows": [
+          {
+            "index": 0,
+            "trainStartMs": 1791777600000,
+            "testStartMs": 1793592000000,
+            "testEndMs": 1794196800000,
+            "metrics": {
+              "trades": 0,
+              "wins": 0,
+              "losses": 0,
+              "open": 0,
+              "winRatePct": 0,
+              "profitFactor": null,
+              "expectancyR": 0,
+              "totalR": 0,
+              "grossTotalR": 0,
+              "totalCostR": 0,
+              "maxDrawdownR": 0,
+              "maxConsecutiveLosses": 0
+            },
+            "trades": []
+          },
+          {
+            "index": 1,
+            "trainStartMs": 1792382400000,
+            "testStartMs": 1794196800000,
+            "testEndMs": 1794801600000,
+            "metrics": {
+              "trades": 1,
+              "wins": 0,
+              "losses": 0,
+              "open": 1,
+              "winRatePct": 0,
+              "profitFactor": null,
+              "expectancyR": 0,
+              "totalR": 0,
+              "grossTotalR": 0,
+              "totalCostR": 0,
+              "maxDrawdownR": 0,
+              "maxConsecutiveLosses": 0
+            },
+            "trades": [
+              {
+                "symbol": "XAU/USD",
+                "direction": "DOWN",
+                "entryPrice": 4059.5,
+                "stopLoss": 4091.943216378348,
+                "takeProfit": 3990.39990234375,
+                "entryTimeMs": 1794320100000,
+                "session": "NewYork",
+                "outcome": "OPEN",
+                "rMultiple": 0,
+                "grossR": 0,
+                "costR": 0.013,
+                "maeR": -0.469,
+                "mfeR": 1.279,
+                "exitTimeMs": 1794410100000,
+                "holdCandles": 96,
+                "regimeTag": {
+                  "regime": "STRONG_TREND",
+                  "adx": 49.51,
+                  "atr": 9.621443,
+                  "atrPercentile": 80.3,
+                  "emaSlopeAtr": -0.1699,
+                  "trendDirection": "DOWN"
+                }
+              }
+            ]
+          },
+          {
+            "index": 2,
+            "trainStartMs": 1792987200000,
+            "testStartMs": 1794801600000,
+            "testEndMs": 1795406400000,
+            "metrics": {
+              "trades": 0,
+              "wins": 0,
+              "losses": 0,
+              "open": 0,
+              "winRatePct": 0,
+              "profitFactor": null,
+              "expectancyR": 0,
+              "totalR": 0,
+              "grossTotalR": 0,
+              "totalCostR": 0,
+              "maxDrawdownR": 0,
+              "maxConsecutiveLosses": 0
+            },
+            "trades": []
+          },
+          {
+            "index": 3,
+            "trainStartMs": 1793592000000,
+            "testStartMs": 1795406400000,
+            "testEndMs": 1796011200000,
+            "metrics": {
+              "trades": 0,
+              "wins": 0,
+              "losses": 0,
+              "open": 0,
+              "winRatePct": 0,
+              "profitFactor": null,
+              "expectancyR": 0,
+              "totalR": 0,
+              "grossTotalR": 0,
+              "totalCostR": 0,
+              "maxDrawdownR": 0,
+              "maxConsecutiveLosses": 0
+            },
+            "trades": []
+          },
+          {
+            "index": 4,
+            "trainStartMs": 1794196800000,
+            "testStartMs": 1796011200000,
+            "testEndMs": 1796616000000,
+            "metrics": {
+              "trades": 0,
+              "wins": 0,
+              "losses": 0,
+              "open": 0,
+              "winRatePct": 0,
+              "profitFactor": null,
+              "expectancyR": 0,
+              "totalR": 0,
+              "grossTotalR": 0,
+              "totalCostR": 0,
+              "maxDrawdownR": 0,
+              "maxConsecutiveLosses": 0
+            },
+            "trades": []
+          },
+          {
+            "index": 5,
+            "trainStartMs": 1794801600000,
+            "testStartMs": 1796616000000,
+            "testEndMs": 1797220800000,
+            "metrics": {
+              "trades": 0,
+              "wins": 0,
+              "losses": 0,
+              "open": 0,
+              "winRatePct": 0,
+              "profitFactor": null,
+              "expectancyR": 0,
+              "totalR": 0,
+              "grossTotalR": 0,
+              "totalCostR": 0,
+              "maxDrawdownR": 0,
+              "maxConsecutiveLosses": 0
+            },
+            "trades": []
+          },
+          {
+            "index": 6,
+            "trainStartMs": 1795406400000,
+            "testStartMs": 1797220800000,
+            "testEndMs": 1797825600000,
+            "metrics": {
+              "trades": 0,
+              "wins": 0,
+              "losses": 0,
+              "open": 0,
+              "winRatePct": 0,
+              "profitFactor": null,
+              "expectancyR": 0,
+              "totalR": 0,
+              "grossTotalR": 0,
+              "totalCostR": 0,
+              "maxDrawdownR": 0,
+              "maxConsecutiveLosses": 0
+            },
+            "trades": []
+          }
+        ],
+        "combined": {
+          "trades": 1,
+          "wins": 0,
+          "losses": 0,
+          "open": 1,
+          "winRatePct": 0,
+          "profitFactor": null,
+          "expectancyR": 0,
+          "totalR": 0,
+          "grossTotalR": 0,
+          "totalCostR": 0,
+          "maxDrawdownR": 0,
+          "maxConsecutiveLosses": 0
+        },
+        "combinedTrades": [
+          {
+            "symbol": "XAU/USD",
+            "direction": "DOWN",
+            "entryPrice": 4059.5,
+            "stopLoss": 4091.943216378348,
+            "takeProfit": 3990.39990234375,
+            "entryTimeMs": 1794320100000,
+            "session": "NewYork",
+            "outcome": "OPEN",
+            "rMultiple": 0,
+            "grossR": 0,
+            "costR": 0.013,
+            "maeR": -0.469,
+            "mfeR": 1.279,
+            "exitTimeMs": 1794410100000,
+            "holdCandles": 96,
+            "regimeTag": {
+              "regime": "STRONG_TREND",
+              "adx": 49.51,
+              "atr": 9.621443,
+              "atrPercentile": 80.3,
+              "emaSlopeAtr": -0.1699,
+              "trendDirection": "DOWN"
+            }
+          }
+        ],
+        "profitableWindows": 0,
+        "regime": {
+          "byRegime": {
+            "STRONG_TREND": {
+              "trades": 1,
+              "wins": 0,
+              "losses": 0,
+              "open": 1,
+              "winRatePct": 0,
+              "profitFactor": null,
+              "expectancyR": 0,
+              "totalR": 0,
+              "grossTotalR": 0,
+              "totalCostR": 0,
+              "maxDrawdownR": 0,
+              "maxConsecutiveLosses": 0
+            }
+          },
+          "byVolatility": {
+            "ATR_HIGH": {
+              "trades": 1,
+              "wins": 0,
+              "losses": 0,
+              "open": 1,
+              "winRatePct": 0,
+              "profitFactor": null,
+              "expectancyR": 0,
+              "totalR": 0,
+              "grossTotalR": 0,
+              "totalCostR": 0,
+              "maxDrawdownR": 0,
+              "maxConsecutiveLosses": 0
+            }
+          },
+          "byDirection": {
+            "DOWN": {
+              "trades": 1,
+              "wins": 0,
+              "losses": 0,
+              "open": 1,
+              "winRatePct": 0,
+              "profitFactor": null,
+              "expectancyR": 0,
+              "totalR": 0,
+              "grossTotalR": 0,
+              "totalCostR": 0,
+              "maxDrawdownR": 0,
+              "maxConsecutiveLosses": 0
+            }
+          }
+        }
+      },
+      "maeMfe": {
+        "trades": 1,
+        "avgMaeR": -0.469,
+        "avgMfeR": 1.279,
+        "medianMaeR": -0.469,
+        "medianMfeR": 1.279,
+        "lossesThatReached1R": 0,
+        "lossesThatReached1RPct": 0,
+        "winsNearlyStopped": 0,
+        "avgMfeCapturePct": null,
+        "byOutcome": {
+          "WIN": {
+            "trades": 0,
+            "avgMaeR": 0,
+            "avgMfeR": 0
+          },
+          "LOSS": {
+            "trades": 0,
+            "avgMaeR": 0,
+            "avgMfeR": 0
+          },
+          "OPEN": {
+            "trades": 1,
+            "avgMaeR": -0.469,
+            "avgMfeR": 1.279
+          }
+        }
+      },
+      "lookahead": {
+        "symbol": "XAU/USD",
+        "truncateAtMs": 1795167900000,
+        "comparedTrades": 1,
+        "mismatches": [],
+        "passed": true
+      },
+      "stability": {
+        "symbol": "XAU/USD",
+        "atMs": 1797852352000,
+        "rows": [
+          {
+            "historyCandles": 100,
+            "atr": 4.928537,
+            "ema20": 3666.01318984187,
+            "adx": 19.93,
+            "htfBias": "DOWN",
+            "prevDayPoc": null,
+            "swingCount": 5
+          },
+          {
+            "historyCandles": 320,
+            "atr": 4.928537,
+            "ema20": 3666.013662094403,
+            "adx": 19.95,
+            "htfBias": "DOWN",
+            "prevDayPoc": null,
+            "swingCount": 5
+          },
+          {
+            "historyCandles": 1000,
+            "atr": 4.928537,
+            "ema20": 3666.013662094403,
+            "adx": 19.95,
+            "htfBias": "DOWN",
+            "prevDayPoc": null,
+            "swingCount": 11
+          },
+          {
+            "historyCandles": 3000,
+            "atr": 4.928537,
+            "ema20": 3666.013662094403,
+            "adx": 19.95,
+            "htfBias": "DOWN",
+            "prevDayPoc": null,
+            "swingCount": 32
+          }
+        ],
+        "maxDriftPct": {
+          "atr": 0,
+          "ema20": 0,
+          "adx": 0.1,
+          "prevDayPoc": null
+        },
+        "biasStable": true
+      }
+    }
+  }
+}

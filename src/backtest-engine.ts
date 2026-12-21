@@ -14,6 +14,16 @@ export interface BacktestTrade {
   outcome: 'WIN' | 'LOSS' | 'OPEN';
   /** net R after spread/commission cost */
   rMultiple: number;
+  /** research telemetry (2026-12-21): gross R before costs, cost in R */
+  grossR?: number;
+  costR?: number;
+  /** max adverse / favourable excursion in R over the holding window
+   *  (candle extremes; intrabar order unknown, so a same-candle TP+SL
+   *  trade can show maeR <= -1 and mfeR >= target R) */
+  maeR?: number;
+  mfeR?: number;
+  exitTimeMs?: number;
+  holdCandles?: number;
 }
 
 export interface BacktestSummary {
@@ -91,15 +101,28 @@ export function runWalkForwardBacktest(input: BacktestInput): { trades: Backtest
     const costR = risk > 0 ? cost / risk : 0;
     let outcome: BacktestTrade['outcome'] = 'OPEN';
     let exitIdx = Math.min(entryCandles.length - 1, i + maxHold);
+    let maeR = 0;
+    let mfeR = 0;
     for (let j = i + 1; j <= Math.min(entryCandles.length - 1, i + maxHold); j++) {
       const c = entryCandles[j];
+      if (risk > 0) {
+        const adverse = signal.direction === 'UP'
+          ? (c.low - signal.entryPrice) / risk
+          : (signal.entryPrice - c.high) / risk;
+        const favourable = signal.direction === 'UP'
+          ? (c.high - signal.entryPrice) / risk
+          : (signal.entryPrice - c.low) / risk;
+        maeR = Math.min(maeR, adverse);
+        mfeR = Math.max(mfeR, favourable);
+      }
       const hitTp = signal.direction === 'UP' ? c.high >= signal.takeProfit : c.low <= signal.takeProfit;
       const hitSl = signal.direction === 'UP' ? c.low <= signal.stopLoss : c.high >= signal.stopLoss;
       if (hitSl) { outcome = 'LOSS'; exitIdx = j; break; }
       if (hitTp) { outcome = 'WIN'; exitIdx = j; break; }
     }
     openUntilIdx = exitIdx;
-    const rMultiple = outcome === 'WIN' ? rr - costR : outcome === 'LOSS' ? -1 - costR : 0;
+    const grossR = outcome === 'WIN' ? rr : outcome === 'LOSS' ? -1 : 0;
+    const rMultiple = outcome === 'OPEN' ? 0 : grossR - costR;
     if (outcome !== 'OPEN') discipline = recordOutcome(discipline, outcome, entryCandles[exitIdx].openTimeMs);
     trades.push({
       symbol,
@@ -110,7 +133,13 @@ export function runWalkForwardBacktest(input: BacktestInput): { trades: Backtest
       entryTimeMs: nowMs,
       session: session ?? 'OffSession',
       outcome,
-      rMultiple: Number(rMultiple.toFixed(3))
+      rMultiple: Number(rMultiple.toFixed(3)),
+      grossR: Number(grossR.toFixed(3)),
+      costR: Number(costR.toFixed(3)),
+      maeR: Number(maeR.toFixed(3)),
+      mfeR: Number(mfeR.toFixed(3)),
+      exitTimeMs: entryCandles[exitIdx].openTimeMs + M15_MS,
+      holdCandles: exitIdx - i
     });
   }
   return { trades, summary: summarize(trades) };

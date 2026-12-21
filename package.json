@@ -13,7 +13,9 @@
     "check": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "build": "tsc -p tsconfig.json",
-    "start": "node dist/server.js"
+    "start": "node dist/server.js",
+    "research": "tsc -p tsconfig.research.json && node dist-research/research/run.js",
+    "check:research": "tsc -p tsconfig.research.json --noEmit"
   },
   "keywords": [],
   "author": "",
