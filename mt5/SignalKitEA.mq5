@@ -8,7 +8,7 @@
 //| prop-firm rules — check your firm's written rules first.         |
 //+------------------------------------------------------------------+
 #property copyright "SignalKit (free, open-source)"
-#property version   "4.10"
+#property version   "4.20"
 #property strict
 
 #include <Trade/Trade.mqh>
@@ -122,11 +122,15 @@ int OnInit()
       Print("SignalKit: LOG-ONLY mode (AutoTradeEnabled=false). No orders will be placed.");
    if(RequireDemoAccount && AccountInfoInteger(ACCOUNT_TRADE_MODE) != ACCOUNT_TRADE_MODE_DEMO)
       Print("SignalKit: RequireDemoAccount=true and this is NOT a demo account. Trading blocked.");
+   ReconcileOnInit();
+   EventSetTimer(60);
+   PrintFormat("SignalKit: timer heartbeat armed chart=%s period=%s", _Symbol, EnumToString(_Period));
    return INIT_SUCCEEDED;
 }
 
 void OnDeinit(const int reason)
 {
+   EventKillTimer();
    for(int i = 0; i < ArraySize(g_atrHandles); i++)
       if(g_atrHandles[i] != INVALID_HANDLE) IndicatorRelease(g_atrHandles[i]);
    for(int i = 0; i < ArraySize(g_emaHandles); i++)
@@ -198,6 +202,49 @@ int OpenPositionsMine()
    return count;
 }
 
+int OpenOrdersMine()
+{
+   int count = 0;
+   for(int i = OrdersTotal() - 1; i >= 0; i--)
+   {
+      ulong ticket = OrderGetTicket(i);
+      if(ticket == 0) continue;
+      if(OrderGetInteger(ORDER_MAGIC) == MagicNumber) count++;
+   }
+   return count;
+}
+
+// Telemetry only (v4.2): spread metrics. Never used to accept/reject a
+// signal — strategy rules and risk caps are unchanged; this records data
+// so spread cost can be measured against ATR and stop distance later.
+double SpreadPoints(const string symbol)
+{
+   MqlTick tick;
+   if(!SymbolInfoTick(symbol, tick)) return -1;
+   double point = SymbolInfoDouble(symbol, SYMBOL_POINT);
+   if(point <= 0) return -1;
+   return (tick.ask - tick.bid) / point;
+}
+
+string SpreadTelemetry(const string symbol, double atr, double slDistance)
+{
+   double sp = SpreadPoints(symbol);
+   double point = SymbolInfoDouble(symbol, SYMBOL_POINT);
+   double spreadPrice = (sp >= 0 && point > 0) ? sp * point : -1;
+   double toAtr = (spreadPrice >= 0 && atr > 0) ? spreadPrice / atr : -1;
+   double toSl  = (spreadPrice >= 0 && slDistance > 0) ? spreadPrice / slDistance : -1;
+   return StringFormat("spread_points=%.1f spread_to_atr=%.4f spread_to_sl=%.4f",
+                       sp, toAtr, toSl);
+}
+
+double AtrValue(int atrHandle)
+{
+   double buf[];
+   if(atrHandle == INVALID_HANDLE) return 0;
+   if(CopyBuffer(atrHandle, 0, 1, 1, buf) < 1) return 0;
+   return buf[0];
+}
+
 datetime DayStart()
 {
    MqlDateTime dt;
@@ -233,6 +280,43 @@ void TodayStats(int &openedToday, int &consecutiveLosses, double &profitToday)
          else if(p > 0) consecutiveLosses = 0;
       }
    }
+}
+
+// Restart reconciliation (v4.2): after a VPS/MT5 restart, existing EA
+// positions/orders must be seen and counted toward the guards, so the EA
+// cannot duplicate a trade or exceed caps. Logging + counting only.
+void ReconcileOnInit()
+{
+   int pos = 0, ord = 0;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+   {
+      ulong ticket = PositionGetTicket(i);
+      if(ticket == 0) continue;
+      if(PositionGetInteger(POSITION_MAGIC) != MagicNumber) continue;
+      pos++;
+      PrintFormat("SignalKit RECONCILE position ticket=%I64u symbol=%s type=%s lots=%.2f open=%.5f sl=%.5f tp=%.5f profit=%.2f",
+                  ticket, PositionGetString(POSITION_SYMBOL),
+                  PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY ? "BUY" : "SELL",
+                  PositionGetDouble(POSITION_VOLUME), PositionGetDouble(POSITION_PRICE_OPEN),
+                  PositionGetDouble(POSITION_SL), PositionGetDouble(POSITION_TP),
+                  PositionGetDouble(POSITION_PROFIT));
+   }
+   for(int i = OrdersTotal() - 1; i >= 0; i--)
+   {
+      ulong ticket = OrderGetTicket(i);
+      if(ticket == 0) continue;
+      if(OrderGetInteger(ORDER_MAGIC) != MagicNumber) continue;
+      ord++;
+      PrintFormat("SignalKit RECONCILE pending-order ticket=%I64u symbol=%s type=%d lots=%.2f price=%.5f sl=%.5f tp=%.5f",
+                  ticket, OrderGetString(ORDER_SYMBOL), (int)OrderGetInteger(ORDER_TYPE),
+                  OrderGetDouble(ORDER_VOLUME_CURRENT), OrderGetDouble(ORDER_PRICE_OPEN),
+                  OrderGetDouble(ORDER_SL), OrderGetDouble(ORDER_TP));
+   }
+   int openedToday, consecLosses;
+   double profitToday;
+   TodayStats(openedToday, consecLosses, profitToday);
+   PrintFormat("SignalKit RECONCILE summary open_positions=%d pending_orders=%d opened_today=%d/%d consec_losses=%d profit_today=%.2f",
+               pos, ord, openedToday, MaxTradesPerDay, consecLosses, profitToday);
 }
 
 double DayStartBalance()
@@ -595,8 +679,9 @@ bool CheckSymbol(const string symbol, int atrHandleM15, int emaHandleH4, string 
 
       double lots = CalcLots(symbol, entry, sl);
       string dirText = direction > 0 ? "BUY" : "SELL";
-      PrintFormat("SignalKit SIGNAL %s %s entry=%.5f sl=%.5f tp=%.5f lots=%.2f bias=%d poc=%.5f",
-                  symbol, dirText, entry, sl, tp, lots, bias, prevPoc);
+      PrintFormat("SignalKit SIGNAL %s %s entry=%.5f sl=%.5f tp=%.5f lots=%.2f bias=%d poc=%.5f %s",
+                  symbol, dirText, entry, sl, tp, lots, bias, prevPoc,
+                  SpreadTelemetry(symbol, atr, risk));
 
       if(lots <= 0)
       {
@@ -629,11 +714,26 @@ bool CheckSymbol(const string symbol, int atrHandleM15, int emaHandleH4, string 
       int digits = (int)SymbolInfoInteger(symbol, SYMBOL_DIGITS);
       sl = NormalizeDouble(sl, digits);
       tp = NormalizeDouble(tp, digits);
+      MqlTick reqTick;
+      SymbolInfoTick(symbol, reqTick);
+      double requestedPrice = (direction > 0) ? reqTick.ask : reqTick.bid;
+      double spreadAtEntry = SpreadPoints(symbol);
+      ulong sendStartUs = GetMicrosecondCount();
       bool ok;
       if(direction > 0)
          ok = trade.Buy(lots, symbol, 0, sl, tp, "SignalKit sweep");
       else
          ok = trade.Sell(lots, symbol, 0, sl, tp, "SignalKit sweep");
+      double latencyMs = (double)(GetMicrosecondCount() - sendStartUs) / 1000.0;
+      double filledPrice = trade.ResultPrice();
+      double point = SymbolInfoDouble(symbol, SYMBOL_POINT);
+      double slippagePoints = (point > 0 && filledPrice > 0)
+                              ? (filledPrice - requestedPrice) / point : 0;
+      PrintFormat("SignalKit EXEC %s %s lots=%.2f signal_price=%.5f requested=%.5f filled=%.5f slippage_points=%.1f spread_points=%.1f latency_ms=%.1f retcode=%d order=%I64u deal=%I64u %s",
+                  symbol, dirText, lots, entry, requestedPrice, filledPrice,
+                  slippagePoints, spreadAtEntry, latencyMs,
+                  trade.ResultRetcode(), trade.ResultOrder(), trade.ResultDeal(),
+                  SpreadTelemetry(symbol, atr, risk));
       if(!ok)
          PrintFormat("SignalKit: order failed retcode=%d %s",
                      trade.ResultRetcode(), trade.ResultRetcodeDescription());
@@ -649,7 +749,7 @@ bool CheckSymbol(const string symbol, int atrHandleM15, int emaHandleH4, string 
 //| so the Experts log shows the EA is alive and why it did/didn't   |
 //| trade. Account-wide discipline gates apply before scanning.      |
 //+------------------------------------------------------------------+
-void OnTick()
+void ScanNewBars()
 {
    // Which symbols have a fresh M15 bar?
    bool anyNew = false;
@@ -670,6 +770,7 @@ void OnTick()
    // Account-wide discipline gates (unchanged caps).
    string gate = "";
    if(OpenPositionsMine() > 0) gate = "position-open";
+   else if(OpenOrdersMine() > 0) gate = "pending-order-open";
    else if(!InSession()) gate = "outside-session";
    else if(InNewsBlackout()) gate = "news-blackout";
    else
@@ -696,11 +797,39 @@ void OnTick()
       bool handled = false;
       if(StringLen(gate) == 0)
          handled = CheckSymbol(g_symbols[i], g_atrHandles[i], g_emaHandles[i], status);
-      PrintFormat("SignalKit HB %s bar=%s status=%s",
+      PrintFormat("SignalKit HB %s bar=%s status=%s %s",
                   g_symbols[i],
                   TimeToString(g_lastBarTimes[i], TIME_DATE | TIME_MINUTES),
-                  status);
+                  status,
+                  SpreadTelemetry(g_symbols[i], AtrValue(g_atrHandles[i]), 0));
       if(handled) break; // one signal per bar, account-wide
    }
+}
+// OnTick was not reliably delivered to the EA chart under Wine (found
+// 2026-12-21: EA loaded but silent, not scanning). The 60s timer drives
+// heartbeat + scanning; OnTick calls the same new-bar guard, so duplicate
+// scans cannot happen if tick delivery recovers.
+void OnTick()
+{
+   ScanNewBars();
+}
+
+void OnTimer()
+{
+   for(int i = 0; i < ArraySize(g_symbols); i++)
+   {
+      if(g_atrHandles[i] == INVALID_HANDLE) continue;
+      MqlTick tick;
+      if(!SymbolInfoTick(g_symbols[i], tick)) continue;
+      PrintFormat("SignalKit HB timer %s bar=%s tick=%s bid=%.5f ask=%.5f server=%s session=%s %s",
+                  g_symbols[i],
+                  TimeToString(iTime(g_symbols[i], PERIOD_M15, 0), TIME_DATE | TIME_MINUTES),
+                  TimeToString(tick.time, TIME_DATE | TIME_SECONDS),
+                  tick.bid, tick.ask,
+                  TimeToString(TimeCurrent(), TIME_DATE | TIME_SECONDS),
+                  InSession() ? "in" : "out",
+                  SpreadTelemetry(g_symbols[i], AtrValue(g_atrHandles[i]), 0));
+   }
+   ScanNewBars();
 }
 //+------------------------------------------------------------------+

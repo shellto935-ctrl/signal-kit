@@ -41,6 +41,14 @@ fi
 
 log "terminal64.exe not running, restarting MT5"
 
+# Xvfb display must exist or Wine exits ("no driver could be loaded").
+# Close fd 9 so long-lived children do not inherit the flock (21 Dec bug:
+# lock held permanently, cron watchdog could never restart MT5).
+if ! pgrep -f "Xvfb $DISPLAY_NUM" >/dev/null 2>&1; then
+  nohup Xvfb "$DISPLAY_NUM" -screen 0 1280x800x24 >/tmp/xvfb.log 2>&1 9>&- &
+  sleep 2
+fi
+
 if [ ! -f "$ENV_FILE" ]; then
   log "ERROR: $ENV_FILE missing. Create it (chmod 600) with MT5_LOGIN/MT5_PASSWORD/MT5_SERVER."
   exit 1
@@ -63,14 +71,15 @@ if [ ! -f "$MT5_EXE" ]; then
 fi
 
 umask 077
-printf '[Common]\nLogin=%s\nPassword=%s\nServer=%s\n[StartUp]\nExpert=SignalKitEA\nSymbol=EURUSD\nPeriod=M15\nExpertParameters=SignalKitEA.set\n[Experts]\nAllowLiveTrading=1\n' \
+printf '[Common]\nLogin=%s\nPassword=%s\nServer=%s\n[StartUp]\nExpert=SignalKitEA\nSymbol=EURUSD\nPeriod=M15\nExpertParameters=SignalKitEA.set\n[Experts]\nAllowLiveTrading=1\nEnabled=1\n' \
   "$MT5_LOGIN" "$MT5_PASSWORD" "$MT5_SERVER" > "$INI_FILE"
 chmod 600 "$INI_FILE"
 unset MT5_PASSWORD
 
+INI_WIN="$(WINEPREFIX="$WINEPREFIX_DIR" winepath -w "$INI_FILE" 9>&-)"
 DISPLAY="$DISPLAY_NUM" WINEPREFIX="$WINEPREFIX_DIR" \
-  nohup wine "$MT5_EXE" "/config:$(WINEPREFIX="$WINEPREFIX_DIR" winepath -w "$INI_FILE")" \
-  >/tmp/mt5.log 2>&1 &
+  nohup wine "$MT5_EXE" "/config:$INI_WIN" \
+  >/tmp/mt5.log 2>&1 9>&- &
 
 sleep 25
 rm -f "$INI_FILE"
